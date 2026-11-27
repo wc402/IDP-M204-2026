@@ -6,12 +6,14 @@ class ToF:
         i2c = I2C(1, sda=Pin(sda), scl=Pin(scl), freq=100000)
         if 0x29 not in i2c.scan():
             raise RuntimeError("no ToF sensor found")
-        self.distanceSens=VL53L0X(ic2)
+        self.distanceSens=VL53L0X(i2c)
         self.distanceSens.set_Vcsel_pulse_period(self.distanceSens.vcsel_period_type[0], 18)
         self.distanceSens.set_Vcsel_pulse_period(self.distanceSens.vcsel_period_type[1], 14)
         self.distanceSens.start()
     def read_distance(self):
-        reading=distanceSens.read()
+        reading=self.distanceSens.read()
         return reading
+
+
 
 

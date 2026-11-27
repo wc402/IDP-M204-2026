@@ -9,7 +9,7 @@ from IR_sensor import IRSens
 ## Calibration constants
 BASESPEED=70 #Initial motor speed (both motors, pwm %)
 SEARCHSPEED=50 #Speed for final, untimed turn segement (pwm%)
-REVERSESPEED=60
+REVERSESPEED=50
 STEP_F=1 #Error multiplication factor for line following control (moving forwards)
 STEP_R=1 #Error multiplication factor for line following control (moving backwards)
 MAXSTEER=20 #Maximum additional steering for path correction (pwm%)
@@ -25,7 +25,8 @@ TIMEOUT90=900 #ms for initial, timed segment of 90 degree turn
 TIMEOUT_SPIN=3500 #ms for initial, timed segment of 180 degree turn
 TIMEOUT_FORWARD=600 # time to move wheels forward onto junction for a turn (ms)
 TIMEOUT_DETECTION=3000 #Time limit for a detection (unused)
-
+REVERSE_MS=1500 #time to reverse before going forwards to correct line following (ms)
+FORWARD_MS=200 #time to go forwards during reversing to correct line following (ms)
 SERVO_GRAB_CAL_TABLE = [ #Used to calibrate servo motors
     (0,   5332),
     (27,  11897),
@@ -60,7 +61,7 @@ right_drop_start = [REVERSE, LEFT, RIGHT, STRAIGHT, STRAIGHT]
 #bay_start = [REVERSE, RIGHT, LEFT, STRAIGHT, STRAIGHT]
 upper_left = start_ramp + ramp_pickup + pickup_start + start_left_drop + left_drop_start + start_right_drop + right_drop_start
 #route= upper_left
-route = [REVERSE, REVERSE, REVERSE, REVERSE]
+route = [STRAIGHT, RIGHT, COLLECT, RIGHT]
 ## Robot class
 class Robot:
     def __init__(self):
@@ -157,7 +158,7 @@ class Robot:
             self.LEDY.value(1)
             self.LEDG.value(0)
             self.LEDR.value(0)
-        if new_state== IDLE:
+        elif new_state== IDLE:
             self.motorR.off()
             self.motorL.off()
             self.steer, self.last_error, self.route_step, self.junction_count, self.clear_count =0,0,0,0,0
@@ -257,12 +258,12 @@ class Robot:
         self.motorL.Forward(BASESPEED+self.steer)
     #Reversing with junction detection
     def run_reversing(self):
-        error=self.lineSensML.value()-self.lineSensMR.value()
-        if error !=0:
-            self.last_error=error
-            self.steer-=error*STEP_R
-        else:
-            self.steer=0
+        #error=self.lineSensML.value()-self.lineSensMR.value()
+        #if error !=0:
+         ##   self.last_error=error
+           # self.steer-=error*STEP_R
+       # else:
+        #    self.steer=0
         if self.act:  
             if self.lineSensFL.value()==1 or self.lineSensFR.value()==1:
                 self.junction_count+=1
@@ -276,8 +277,12 @@ class Robot:
             if self.clear_count>=CLEAR_LOOPS:
                 self.act=True
         self.steer=max(-MAXSTEER, min(MAXSTEER, self.steer))
-        self.motorR.Reverse(REVERSESPEED+self.steer)
-        self.motorL.Reverse(REVERSESPEED-self.steer)
+        elapsed=ticks_diff(ticks_ms(), self.state_start)
+        if elapsed % (REVERSE_MS + FORWARD_MS)<REVERSE_MS:
+            self.motorR.Reverse(REVERSESPEED)
+            self.motorL.Reverse(REVERSESPEED)
+        else:
+            self.run_move_straight()
     #Reversing without junction detection
     def run_move_backwards(self):
         error=self.lineSensML.value()-self.lineSensMR.value()
@@ -337,7 +342,6 @@ class Robot:
                 self.run_move_straight()
                 return
             if action==RIGHT: #Performs an initial timed right turn
-                print("timed turn right")
                 if ticks_diff(ticks_ms(), (self.state_start+TIMEOUT_FORWARD))<TIMEOUT90:
                     self.motorR.Reverse(BASESPEED)
                     self.motorL.Forward(BASESPEED)
@@ -349,8 +353,7 @@ class Robot:
                     self.motorR.Forward(BASESPEED)
                 else:
                     self.finished_timed_turn=True
-        if self.finished_timed_turn:
-            print("finished timed turn")
+        if self.finished_timed_turn==True:
             if self.lineSensFR.value()==1: #Is the far right sensor on? (case of over/under turn)
                 self.turn_correctionFR=True
             elif self.lineSensFL.value()==1: #Is the far left sensor on? (case of over/under turn)
@@ -358,7 +361,6 @@ class Robot:
             else:
                 self.finished_turning=True
         if self.turn_correctionFR==True: #If far right sensor is on, robot slowly turns until the middle left sensor is back on the line
-            print("correcting right")
             if self.lineSensML.value()==0:
                 self.motorR.Reverse(SEARCHSPEED)
                 self.motorL.Forward(SEARCHSPEED)
@@ -374,8 +376,7 @@ class Robot:
                 self.turn_correctionFL=False
                 self.finished_turning=True
         if self.finished_turning: #Once finished turning, moves into the next required state
-            print("finished turning")
-            if self.route_>=len(route): ### --------------------------------------- deleted +1 and need to check 
+            if self.route_step>=len(route): ### --------------------------------------- deleted +1 and need to check 
                 self.change_state(STOPPED)
                 return
             action=route[self.route_step]
@@ -401,7 +402,8 @@ class Robot:
             distance=self.distanceSens.read_distance()
             if (distance <= PACKAGE_DISTANCE) and (distance >= HALL_DISTANCE): #If a package is present, moves forward to allow a hall sensor reading
                 self.run_move_straight()
-                print("moving for hall sens")
+                print("moving for hall sens", distance)
+                
             elif (distance <= PACKAGE_DISTANCE) and (distance <HALL_DISTANCE): #Takes hall sensor reading at appropriate distance if package present
                 self.motorR.off()
                 self.motorL.off()
