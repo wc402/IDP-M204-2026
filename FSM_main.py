@@ -51,6 +51,7 @@ N=6
 R1, R2, G1, G2 = True, True, True, True
 FREE_AREA = [R1, R2, G1, G2]
 
+#PICKUP
 start_ramp = [WAIT, STRAIGHT] #assuming WAIT doesn't include moving forward once green
 pickup_on_left = [LEFT, COLLECT, REVERSE, RIGHT]*N
 pickup_on_right = [RIGHT, COLLECT, REVERSE, LEFT]*N
@@ -58,21 +59,23 @@ pickup_start = [REVERSE] * (N+2)
 left_corner_start = [RIGHT, STRAIGHT, LEFT, REVERSE]
 right_corner_start = [LEFT, STRAIGHT, RIGHT, REVERSE]
 
+#LEFT DROP
 start_left = [LEFT, STRAIGHT, RIGHT]
 left_drop1 = [RIGHT, DROP, REVERSE, RIGHT]
 left_drop2 = [STRAIGHT, RIGHT, DROP, REVERSE, RIGHT, STRAIGHT]
 left_start = [LEFT, STRAIGHT]
 
+#RIGHT DROP
 start_right = [RIGHT, STRAIGHT, LEFT]
 right_drop1 = [LEFT, DROP, REVERSE, LEFT]
 right_drop2 = [STRAIGHT, LEFT, DROP, REVERSE, LEFT, STRAIGHT]
 right_start = [RIGHT, STRAIGHT]
 
+#DROPOFF ROUTE
 left_dropoff = start_left + left_drop1 + left_drop2 + left_start + [LEFT]
 right_dropoff = start_right + right_drop1 + right_drop2 + right_start + [RIGHT]
 dropoff_route = left_dropoff + right_dropoff
 
-#need to skip inside ramp_pickup, pickup_start and left/right
 upper_left = [STRAIGHT] + start_ramp + pickup_on_left + pickup_start + dropoff_route
 upper_right = start_ramp + pickup_on_right + pickup_start + dropoff_route
 lower_left = [REVERSE] + start_left + [STRAIGHT, STRAIGHT] + pickup_on_right + pickup_start + [REVERSE] + left_corner_start + dropoff_route
