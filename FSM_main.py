@@ -128,6 +128,9 @@ class Robot:
         self.turn_correctionFR=False
         self.turn_correctionFL=False
         self.grabbing=False
+        #variables for navigation
+        self.which_bay = 0
+        self.which_dropoff = 0
         
         ## Dictionary to match states to executable functions
         self.handlers = {
