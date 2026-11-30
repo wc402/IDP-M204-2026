@@ -417,12 +417,20 @@ class Robot:
             elif distance > PACKAGE_DISTANCE: #Reverses out of bay if no package present
                 self.route_step +=1 #Assumes next route step hard coded into route, will depend on navigation implementation
                 print("no package detected")
+                self.which_bay += 1 #increment counter
+                if self.which_bay >=6:
+                    self.which_bay = 0 #reset for next pickup run
                 self.change_state(REVERSING) #Will need to reverse regardless of navigation decisions
             if hall_taken and self.polarity is not NONE: #Package is magnetic so need to grab it
                 print("grabbing")
+                self.which_bay = 1 #reset for next pickup run
+                #SKIP which_bay * (rest of route)
                 self.change_state(GRABBING)
             elif hall_taken: #Package is a dummy, see same reasoning as above
                 print("dummy detected")
+                self.which_bay += 1 #increment counter
+                if self.which_bay >=6:
+                    self.which_bay = 0 #reset for next pickup run
                 self.route_step+=1
                 self.change_state(REVERSING)
     def run_grabbing(self):
