@@ -52,10 +52,11 @@ R1, R2, G1, G2 = True, True, True, True
 FREE_AREA = [R1, R2, G1, G2]
 
 #PICKUP
-start_ramp = [WAIT, STRAIGHT] #assuming WAIT doesn't include moving forward once green
+start_ramp = [WAIT] #assuming WAIT includes moving forward once green
 pickup_on_left = [LEFT, COLLECT, REVERSE, RIGHT]*N
 pickup_on_right = [RIGHT, COLLECT, REVERSE, LEFT]*N
 pickup_start = [REVERSE] * (N+2)
+pass_drop = [STRAIGHT, STRAIGHT]
 left_corner_start = [RIGHT, STRAIGHT, LEFT, REVERSE]
 right_corner_start = [LEFT, STRAIGHT, RIGHT, REVERSE]
 
@@ -63,24 +64,25 @@ right_corner_start = [LEFT, STRAIGHT, RIGHT, REVERSE]
 start_left = [LEFT, STRAIGHT, RIGHT]
 left_drop1 = [RIGHT, DROP, REVERSE, RIGHT]
 left_drop2 = [STRAIGHT, RIGHT, DROP, REVERSE, RIGHT, STRAIGHT]
-left_start = [LEFT, STRAIGHT]
+left_start = [LEFT, STRAIGHT, LEFT]
 
 #RIGHT DROP
 start_right = [RIGHT, STRAIGHT, LEFT]
 right_drop1 = [LEFT, DROP, REVERSE, LEFT]
 right_drop2 = [STRAIGHT, LEFT, DROP, REVERSE, LEFT, STRAIGHT]
-right_start = [RIGHT, STRAIGHT]
+right_start = [RIGHT, STRAIGHT, RIGHT]
 
 #DROPOFF ROUTE
-left_dropoff = start_left + left_drop1 + left_drop2 + left_start + [LEFT]
-right_dropoff = start_right + right_drop1 + right_drop2 + right_start + [RIGHT]
+left_dropoff = start_left + left_drop1 + left_drop2 + left_start
+right_dropoff = start_right + right_drop1 + right_drop2 + right_start
 dropoff_route = left_dropoff + right_dropoff
 
 upper_left = [STRAIGHT] + start_ramp + pickup_on_left + pickup_start + dropoff_route
 upper_right = start_ramp + pickup_on_right + pickup_start + dropoff_route
-lower_left = [REVERSE] + start_left + [STRAIGHT, STRAIGHT] + pickup_on_right + pickup_start + [REVERSE] + left_corner_start + dropoff_route
-lower_right = [REVERSE] + start_right + [STRAIGHT, STRAIGHT] + pickup_on_left + pickup_start + [REVERSE] + right_corner_start + dropoff_route
+lower_left = [REVERSE] + start_left + pass_drop + pickup_on_right + pickup_start + [REVERSE] + left_corner_start + dropoff_route
+lower_right = [REVERSE] + start_right + pass_drop + pickup_on_left + pickup_start + [REVERSE] + right_corner_start + dropoff_route
 
+#start on central junction
 route= upper_left + upper_right + lower_left + lower_right
 
 ## Robot class
