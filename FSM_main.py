@@ -128,7 +128,7 @@ class Robot:
         self.grabbing=False
         #variables for navigation
         self.which_bay = 0
-        self.which_dropoff = 0
+        self.which_dropoff = 0 #-1 for NORTH, 1 for SOUTH
         self.R1 = True
         self.R2 = True
         self.G1 = True
@@ -434,9 +434,11 @@ class Robot:
         if self.polarity == NORTH:
             self.LEDR.value(1)
             print("NORTH")
+            self.which_dropoff = -1
         elif self.polarity== SOUTH:
             self.LEDG.value(1)
             print("SOUTH")
+            self.which_dropoff = 1
         if ticks_diff(ticks_ms(), self.state_start+4000)<2000:
             self.motorServoLift.set_angle(30)
         else:
