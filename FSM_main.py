@@ -61,7 +61,7 @@ right_drop_start = [REVERSE, LEFT, RIGHT, STRAIGHT, STRAIGHT]
 #bay_start = [REVERSE, RIGHT, LEFT, STRAIGHT, STRAIGHT]
 upper_left = start_ramp + ramp_pickup + pickup_start + start_left_drop + left_drop_start + start_right_drop + right_drop_start
 #route= upper_left
-route = [COLLECT, RIGHT, STRAIGHT]
+route = [REVERSE, REVERSE, RIGHT, STRAIGHT]
 ## Robot class
 class Robot:
     def __init__(self):
@@ -355,6 +355,13 @@ class Robot:
                 self.turn_correctionFR=True
             elif self.lineSensFL.value()==1: #Is the far left sensor on? (case of over/under turn)
                 self.turn_correctionFL=True
+            elif self.lineSensFR.value() == 0 and self.lineSensFL.value()==0 and self.lineSensML.value()==0 and self.lineSensMR.value()==0:
+                if action == RIGHT:
+                    self.motorR.Reverse(SEARCHSPEED)
+                    self.motorL.Forward(SEARCHSPEED)
+                elif action == LEFT or action == SPIN:
+                    self.motorL.Reverse(SEARCHSPEED)
+                    self.motorR.Forward(SEARCHSPEED)
             else:
                 self.finished_turning=True
         if self.turn_correctionFR==True: #If far right sensor is on, robot slowly turns until the middle left sensor is back on the line
@@ -373,8 +380,8 @@ class Robot:
                 self.turn_correctionFL=False
                 self.finished_turning=True
         if self.finished_turning: #Once finished turning, moves into the next required state
-            print("finished turning")
-            if self.route_step>=len(route): ### --------------------------------------- deleted +1 and need to check 
+            print("finished turning", self.lineSensFR.value(), self.lineSensMR.value(),self.lineSensML.value(),self.lineSensFL.value())
+            if self.route_step>=len(route): ### -------------------------------------- deleted +1 and need to check 
                 self.change_state(STOPPED)
                 return
             action=route[self.route_step]
@@ -484,6 +491,8 @@ if __name__=="__main__":
         
         
         
+
+
 
 
 
