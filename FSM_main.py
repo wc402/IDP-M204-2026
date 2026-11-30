@@ -131,9 +131,6 @@ class Robot:
         if ticks_diff(now, self.last_press) < DEBOUNCE: #Debounces button press
             return
         self.last_press=now
-        if self.state != IDLE and self.state != STOPPED:
-            self.motorR.off()
-            self.motorL.off()
         self.pressed=True
     def toggle_yellow(self, timer):
         self.LEDY.toggle()
