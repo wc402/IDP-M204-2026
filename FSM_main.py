@@ -53,8 +53,8 @@ FREE_AREA = [R1, R2, G1, G2]
 
 #PICKUP
 start_ramp = [WAIT] #assuming WAIT includes moving forward once green
-pickup_on_left = [LEFT, COLLECT, REVERSE, RIGHT]*N
-pickup_on_right = [RIGHT, COLLECT, REVERSE, LEFT]*N
+pickup_on_left = [LEFT, COLLECT, RIGHT]*N #assuming COLLECT is followed by REVERSE
+pickup_on_right = [RIGHT, COLLECT, LEFT]*N #assuming COLLECT is followed by REVERSE
 pickup_start = [REVERSE] * (N+2)
 pass_drop = [STRAIGHT, STRAIGHT]
 left_corner_start = [RIGHT, STRAIGHT, LEFT, REVERSE]
@@ -62,14 +62,14 @@ right_corner_start = [LEFT, STRAIGHT, RIGHT, REVERSE]
 
 #LEFT DROP
 start_left = [LEFT, STRAIGHT, RIGHT]
-left_drop1 = [RIGHT, DROP, REVERSE, RIGHT]
-left_drop2 = [STRAIGHT, RIGHT, DROP, REVERSE, RIGHT, STRAIGHT]
+left_drop1 = [RIGHT, DROP, RIGHT] #assuming DROP is followed by REVERSE
+left_drop2 = [STRAIGHT, RIGHT, DROP, RIGHT, STRAIGHT] #assuming DROP is followed by REVERSE
 left_start = [LEFT, STRAIGHT, LEFT]
 
 #RIGHT DROP
 start_right = [RIGHT, STRAIGHT, LEFT]
-right_drop1 = [LEFT, DROP, REVERSE, LEFT]
-right_drop2 = [STRAIGHT, LEFT, DROP, REVERSE, LEFT, STRAIGHT]
+right_drop1 = [LEFT, DROP, LEFT] #assuming DROP is followed by REVERSE
+right_drop2 = [STRAIGHT, LEFT, DROP, LEFT, STRAIGHT] #assuming DROP is followed by REVERSE
 right_start = [RIGHT, STRAIGHT, RIGHT]
 
 #DROPOFF ROUTE
