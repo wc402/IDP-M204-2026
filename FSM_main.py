@@ -423,7 +423,7 @@ class Robot:
                 self.change_state(REVERSING) #Will need to reverse regardless of navigation decisions
             if hall_taken and self.polarity is not NONE: #Package is magnetic so need to grab it
                 print("grabbing")
-                self.which_bay = 1 #reset for next pickup run
+                self.which_bay = 0 #reset for next pickup run
                 #SKIP which_bay * (rest of route)
                 self.change_state(GRABBING)
             elif hall_taken: #Package is a dummy, see same reasoning as above
