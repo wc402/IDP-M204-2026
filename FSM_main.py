@@ -45,21 +45,41 @@ SERVO_GRAB_CAL_TABLE = [ #Used to calibrate servo motors
 STATE_NAMES = ("STOPPED", "IDLE", "FOLLOW_LINE", "AT_JUNCTION", "REVERSING",
                "TURNING", "DETECTING_PACKAGE", "GRABBING", "RELEASING", "PARKING") #Used for debugging print statements
 STRAIGHT, LEFT, RIGHT, SPIN, COLLECT, DROP, PARK, REVERSE, WAIT = range(9) #Possible route actions
+
 ## Test route
 N=6
-start_ramp = [STRAIGHT, WAIT, STRAIGHT] #assuming WAIT doesn't include moving forward once green
-ramp_pickup = [LEFT, COLLECT, REVERSE, RIGHT]*N
+R1, R2, G1, G2 = True, True, True, True
+FREE_AREA = [R1, R2, G1, G2]
+
+start_ramp = [WAIT, STRAIGHT] #assuming WAIT doesn't include moving forward once green
+pickup_on_left = [LEFT, COLLECT, REVERSE, RIGHT]*N
+pickup_on_right = [RIGHT, COLLECT, REVERSE, LEFT]*N
 pickup_start = [REVERSE] * (N+2)
-start_left_drop = [LEFT, STRAIGHT, RIGHT, LEFT, DROP]
-left_drop_start = [REVERSE, RIGHT, LEFT, STRAIGHT, STRAIGHT]
-start_right_drop = [RIGHT, STRAIGHT, LEFT, RIGHT, DROP]
-right_drop_start = [REVERSE, LEFT, RIGHT, STRAIGHT, STRAIGHT]
-#start_corner = [LEFT, STRAIGHT, RIGHT] #assume Red
-#corner_bay = [RIGHT, DROP] #assume R1 free
-#bay_start = [REVERSE, RIGHT, LEFT, STRAIGHT, STRAIGHT]
-upper_left = start_ramp + ramp_pickup + pickup_start + start_left_drop + left_drop_start + start_right_drop + right_drop_start
-#route= upper_left
-route = [REVERSE, REVERSE, REVERSE, REVERSE]
+left_corner_start = [RIGHT, STRAIGHT, LEFT, REVERSE]
+right_corner_start = [LEFT, STRAIGHT, RIGHT, REVERSE]
+
+start_left = [LEFT, STRAIGHT, RIGHT]
+left_drop1 = [RIGHT, DROP, REVERSE, RIGHT]
+left_drop2 = [STRAIGHT, RIGHT, DROP, REVERSE, RIGHT, STRAIGHT]
+left_start = [LEFT, STRAIGHT]
+
+start_right = [RIGHT, STRAIGHT, LEFT]
+right_drop1 = [LEFT, DROP, REVERSE, LEFT]
+right_drop2 = [STRAIGHT, LEFT, DROP, REVERSE, LEFT, STRAIGHT]
+right_start = [RIGHT, STRAIGHT]
+
+left_dropoff = start_left + left_drop1 + left_drop2 + left_start + [LEFT]
+right_dropoff = start_right + right_drop1 + right_drop2 + right_start + [RIGHT]
+dropoff_route = left_dropoff + right_dropoff
+
+#need to skip inside ramp_pickup, pickup_start and left/right
+upper_left = [STRAIGHT] + start_ramp + pickup_on_left + pickup_start + dropoff_route
+upper_right = start_ramp + pickup_on_right + pickup_start + dropoff_route
+lower_left = [REVERSE] + start_left + [STRAIGHT, STRAIGHT] + pickup_on_right + pickup_start + [REVERSE] + left_corner_start + dropoff_route
+lower_right = [REVERSE] + start_right + [STRAIGHT, STRAIGHT] + pickup_on_left + pickup_start + [REVERSE] + right_corner_start + dropoff_route
+
+route= upper_left + upper_right + lower_left + lower_right
+
 ## Robot class
 class Robot:
     def __init__(self):
