@@ -48,8 +48,6 @@ STRAIGHT, LEFT, RIGHT, SPIN, COLLECT, DROP, PARK, REVERSE, WAIT = range(9) #Poss
 
 ## Test route
 N=6
-R1, R2, G1, G2 = True, True, True, True
-FREE_AREA = [R1, R2, G1, G2]
 
 #PICKUP
 start_ramp = [WAIT] #assuming WAIT includes moving forward once green
@@ -131,6 +129,11 @@ class Robot:
         #variables for navigation
         self.which_bay = 0
         self.which_dropoff = 0
+        self.R1 = True
+        self.R2 = True
+        self.G1 = True
+        self.G2 = True
+        self.free_area = [R1, R2, G1, G2]
         
         ## Dictionary to match states to executable functions
         self.handlers = {
