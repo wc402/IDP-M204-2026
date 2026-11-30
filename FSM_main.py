@@ -15,7 +15,7 @@ STEP_R=1 #Error multiplication factor for line following control (moving backwar
 MAXSTEER=20 #Maximum additional steering for path correction (pwm%)
 HALL_THRESHOLD=15 #Change in reading required for a magnet to be deemed present(mV, CALIBRATE)
 HALL_DISTANCE=30 #Distance at which Hall reading is taken to determine the polarity of a package (mm, CALIBRATE)
-PACKAGE_DISTANCE=450 #Distance sensor reading below which a package is determined to be in a bay (mm, CALIBRATE)
+PACKAGE_DISTANCE=420 #Distance sensor reading below which a package is determined to be in a bay (mm, CALIBRATE)
 HALL_SETTLE=100 #time delay before taking a hall sensor reading)(ms)
 GRAB_DISTANCE =50#Distance at which grabber is engaged (CALIBRATE)
 DEBOUNCE = 500 #Debouncing delay for button(ms)
@@ -61,7 +61,7 @@ right_drop_start = [REVERSE, LEFT, RIGHT, STRAIGHT, STRAIGHT]
 #bay_start = [REVERSE, RIGHT, LEFT, STRAIGHT, STRAIGHT]
 upper_left = start_ramp + ramp_pickup + pickup_start + start_left_drop + left_drop_start + start_right_drop + right_drop_start
 #route= upper_left
-route = [REVERSE, REVERSE, RIGHT, STRAIGHT]
+route = [COLLECT, RIGHT, STRAIGHT]
 ## Robot class
 class Robot:
     def __init__(self):
@@ -109,6 +109,7 @@ class Robot:
         self.LEDG.value(0)
         self.which_bay = 0
         self.which_drop = 0
+        self.package_distance_taken=False
         
         ## Dictionary to match states to executable functions
         self.handlers = {
@@ -188,6 +189,8 @@ class Robot:
             self.clear_count=0
         elif new_state== GRABBING:
             self.grabbing=False
+        elif new_state==DETECTING_PACKAGE:
+            self.package_distance_taken = False
         elif new_state==RELEASING:
             self.polarity=None
         elif new_state == WAITING:
@@ -385,7 +388,7 @@ class Robot:
                 self.change_state(STOPPED)
                 return
             action=route[self.route_step]
-            if action==STRAIGHT:
+            if action==STRAIGHT or action == LEFT or action == RIGHT:
                 self.change_state(FOLLOW_LINE)
             elif action==DROP:
                 self.route_step+=1
@@ -403,12 +406,17 @@ class Robot:
         hall_taken=False
         if (ticks_diff(ticks_ms(), self.state_start)<1000): #Moves forward into the bay to allow a reliable ToF reading
             self.run_move_straight()
-        else:
+        elif self.package_distance_taken is False:
+            self.motorR.off()
+            self.motorL.off()
             distance=self.distanceSens.read_distance()
+            self.package_distance_taken = True
+        elif self.package_distance_taken is True:
+            distance=self.distanceSens.read_distance()
+            print(distance)
             if (distance <= PACKAGE_DISTANCE) and (distance >= HALL_DISTANCE): #If a package is present, moves forward to allow a hall sensor reading
                 self.run_move_straight()
-                print("moving for hall sens", distance)
-                
+                print("moving to hall")
             elif (distance <= PACKAGE_DISTANCE) and (distance <HALL_DISTANCE): #Takes hall sensor reading at appropriate distance if package present
                 self.motorR.off()
                 self.motorL.off()
@@ -491,6 +499,8 @@ if __name__=="__main__":
         
         
         
+
+
 
 
 
