@@ -14,14 +14,14 @@ STEP_F=1 #Error multiplication factor for line following control (moving forward
 STEP_R=1 #Error multiplication factor for line following control (moving backwards)
 MAXSTEER=20 #Maximum additional steering for path correction (pwm%)
 HALL_THRESHOLD=15 #Change in reading required for a magnet to be deemed present(mV, CALIBRATE)
-HALL_DISTANCE=60 #Distance at which Hall reading is taken to determine the polarity of a package (mm, CALIBRATE)
+HALL_DISTANCE=30 #Distance at which Hall reading is taken to determine the polarity of a package (mm, CALIBRATE)
 PACKAGE_DISTANCE=450 #Distance sensor reading below which a package is determined to be in a bay (mm, CALIBRATE)
 HALL_SETTLE=100 #time delay before taking a hall sensor reading)(ms)
 GRAB_DISTANCE =50#Distance at which grabber is engaged (CALIBRATE)
 DEBOUNCE = 500 #Debouncing delay for button(ms)
 JUNCTION_LOOPS=10 #Number of times a junction must be detected before it can be acted upon
 CLEAR_LOOPS=10 #Number of times outer sensors must be clear for before a new junction can be detected
-TIMEOUT90=900 #ms for initial, timed segment of 90 degree turn
+TIMEOUT90=1000 #ms for initial, timed segment of 90 degree turn
 TIMEOUT_SPIN=3500 #ms for initial, timed segment of 180 degree turn
 TIMEOUT_FORWARD=600 # time to move wheels forward onto junction for a turn (ms)
 TIMEOUT_DETECTION=3000 #Time limit for a detection (unused)
@@ -61,7 +61,7 @@ right_drop_start = [REVERSE, LEFT, RIGHT, STRAIGHT, STRAIGHT]
 #bay_start = [REVERSE, RIGHT, LEFT, STRAIGHT, STRAIGHT]
 upper_left = start_ramp + ramp_pickup + pickup_start + start_left_drop + left_drop_start + start_right_drop + right_drop_start
 #route= upper_left
-route = [STRAIGHT, RIGHT, COLLECT, RIGHT]
+route = [COLLECT, RIGHT, STRAIGHT]
 ## Robot class
 class Robot:
     def __init__(self):
@@ -73,7 +73,7 @@ class Robot:
         self.motorR=Motor(dirPin=4, PWMPin=5)
         self.motorL=Motor(dirPin=7, PWMPin=6)
         self.motorServoGrab=servoMotor(SERVO_GRAB_CAL_TABLE, 15, 27,0)
-        self.motorServoLift=servoMotor(SERVO_GRAB_CAL_TABLE, 13, 27,90)
+        #self.motorServoLift=servoMotor(SERVO_GRAB_CAL_TABLE, 13, 27,90)
         self.buttonSS=Pin(17, Pin.IN, Pin.PULL_DOWN)
         self.LEDY=Pin(11, Pin.OUT) #LEDs
         self.LEDR=Pin(10, Pin.OUT) #NEED LEDY=11, LEDR=10 FOR ACTUAL RUN
@@ -295,7 +295,7 @@ class Robot:
         self.motorR.Reverse(REVERSESPEED+self.steer)
         self.motorL.Reverse(REVERSESPEED-self.steer)
     def run_at_junction(self):
-        if self.route_step==len(route):
+        if self.route_step>=len(route):
             self.change_state(STOPPED)
             
         #ENSURE WHICH_BAY AND WHICH_DROP CHECKS ARE ONLY COMMITTED ONCE, NOT EVERY CLOCK CYCLE
@@ -376,6 +376,7 @@ class Robot:
                 self.turn_correctionFL=False
                 self.finished_turning=True
         if self.finished_turning: #Once finished turning, moves into the next required state
+            print("finished turning")
             if self.route_step>=len(route): ### --------------------------------------- deleted +1 and need to check 
                 self.change_state(STOPPED)
                 return
@@ -414,7 +415,7 @@ class Robot:
                 print(self.polarity)
                 hall_taken=True
             elif distance > PACKAGE_DISTANCE: #Reverses out of bay if no package present
-                self.route_step +=1 #Assumes next route step hard coded into route, will depend on navigation implementation
+                #self.route_step +=1 #Assumes next route step hard coded into route, will depend on navigation implementation
                 print("no package detected")
                 self.change_state(REVERSING) #Will need to reverse regardless of navigation decisions
             if hall_taken and self.polarity is not NONE: #Package is magnetic so need to grab it
@@ -422,14 +423,15 @@ class Robot:
                 self.change_state(GRABBING)
             elif hall_taken: #Package is a dummy, see same reasoning as above
                 print("dummy detected")
-                self.route_step+=1
+                #self.route_step+=1
                 self.change_state(REVERSING)
     def run_grabbing(self):
         #Robot should already be stationary and at the grab distance (can/should be the same as the hall sensor reading distance)
         if ticks_diff(ticks_ms(), self.state_start)<2000:
             self.motorServoGrab.set_angle(0)
         if ticks_diff(ticks_ms(), self.state_start+2000)<2000:
-            self.motorServoLift.set_angle(0)
+            #self.motorServoLift.set_angle(0)'=
+            pass
         if self.polarity == NORTH:
             self.LEDR.value(1)
             print("NORTH")
@@ -437,9 +439,10 @@ class Robot:
             self.LEDG.value(1)
             print("SOUTH")
         if ticks_diff(ticks_ms(), self.state_start+4000)<2000:
-            self.motorServoLift.set_angle(30)
+            #self.motorServoLift.set_angle(30)
+            pass
         else:
-            self.route_step+=1
+            #self.route_step+=1
             self.change_state(REVERSING)
  
     def run_releasing(self):
@@ -465,10 +468,10 @@ class Robot:
             self.change_state(STRAIGHT)
             
     def test_servo(self):
-        self.motorServoLift.set_angle(0)
+        #self.motorServoLift.set_angle(0)
         self.motorServoGrab.set_angle(0)
         sleep_ms(600)
-        self.motorServoGrab.set_angle(90)
+        self.motorServoGrab.set_angle(110)
     ##Add flashing lights
 if __name__=="__main__":
     robot=Robot()
@@ -484,6 +487,8 @@ if __name__=="__main__":
         
         
         
+
+
 
 
 
