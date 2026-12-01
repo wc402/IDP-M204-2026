@@ -140,6 +140,7 @@ class Robot:
         self.G1 = True
         self.G2 = True
         self.free_area = [self.R1, self.R2, self.G1, self.G2]
+        self.dropoff_added = False
         
         ## Dictionary to match states to executable functions
         self.handlers = {
@@ -475,12 +476,15 @@ class Robot:
         if ticks_diff(ticks_ms(), self.state_start+2000)<2000:
             #self.motorServoLift.set_angle(0)'=
             pass
-        if self.polarity == NORTH:
-            self.LEDR.value(1)
-            route+=left_dropoff #must ensure only called once
-        elif self.polarity== SOUTH:
-            self.LEDG.value(1)
-            route+=right_dropoff #must ensure only called once
+        if not self.dropoff_added:
+            if self.polarity == NORTH:
+                self.LEDR.value(1)
+                route.extend(left_dropoff)
+                self.dropoff_added = True
+            elif self.polarity == SOUTH:
+                self.LEDG.value(1)
+                route.extend(right_dropoff)
+                self.dropoff_added = True
         if ticks_diff(ticks_ms(), self.state_start+4000)<2000:
             #self.motorServoLift.set_angle(30)
             pass
