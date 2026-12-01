@@ -83,7 +83,7 @@ lower_right = [REVERSE] + start_right + pass_drop + pickup_on_left + pickup_star
 
 #start on central junction
 #route = upper_left + upper_right + lower_left + lower_right
-route = lower_right
+route = pickup_on_left + pickup_start
 
 ## Robot class
 class Robot:
@@ -288,6 +288,7 @@ class Robot:
         self.motorL.Forward(BASESPEED+self.steer)
     #Reversing with junction detection
     def run_reversing(self):
+        print(self.act)
         #error=self.lineSensML.value()-self.lineSensMR.value()
         #if error !=0:
          ##   self.last_error=error
@@ -300,6 +301,8 @@ class Robot:
                 self.clear_count=0
             if self.junction_count>=JUNCTION_LOOPS:
                 self.change_state(AT_JUNCTION)
+                print ('escape from reversing')
+                return #can move on from reversing
         elif not self.act:
             if self.lineSensFL.value()==0 and self.lineSensFR.value()==0:
                  self.clear_count+=1
@@ -307,23 +310,29 @@ class Robot:
             if self.clear_count>=CLEAR_LOOPS:
                 self.act=True
         self.steer=max(-MAXSTEER, min(MAXSTEER, self.steer))
+        
         elapsed=ticks_diff(ticks_ms(), self.state_start)
         if elapsed % (REVERSE_MS + FORWARD_MS)<REVERSE_MS:
             self.motorR.Reverse(REVERSESPEED)
             self.motorL.Reverse(REVERSESPEED)
         else:
             self.run_move_straight()
+            
+        #self.motorL.Reverse(BASESPEED-self.steer)
+        #self.motorR.Reverse(BASESPEED+self.steer)           
+        
     #Reversing without junction detection
-    def run_move_backwards(self):
-        error=self.lineSensML.value()-self.lineSensMR.value()
-        if error !=0:
-            self.last_error=error
-            self.steer-=error*STEP_R
-        else:
-            self.steer=0
-        self.steer=max(-MAXSTEER, min(MAXSTEER, self.steer))
-        self.motorR.Reverse(REVERSESPEED+self.steer)
-        self.motorL.Reverse(REVERSESPEED-self.steer)
+    #def run_move_backwards(self):
+    #    error=self.lineSensML.value()-self.lineSensMR.value()
+    #    if error !=0:
+    #        self.last_error=error
+    #        self.steer-=error*STEP_R
+    #    else:
+    #        self.steer=0
+    #    self.steer=max(-MAXSTEER, min(MAXSTEER, self.steer))
+    #    self.motorR.Reverse(REVERSESPEED+self.steer)
+    #    self.motorL.Reverse(REVERSESPEED-self.steer)
+    
     def run_at_junction(self):
         if self.route_step>=len(route):
             self.change_state(STOPPED)
@@ -450,13 +459,14 @@ class Robot:
                 self.route_step += 3*(N-self.which_bay) #SKIP rest of bay checks
                 self.which_bay = 0 #reset for next pickup run
                 self.change_state(GRABBING)
+                return
             elif hall_taken == True:
                 print("don't want to grab")
                 self.which_bay += 1 #increment counter
                 if self.which_bay >=6:
                     self.which_bay = 0 #reset for next pickup run if reached bay 6
                 self.change_state(REVERSING)
-                
+                return
                 
     def run_grabbing(self):
         #Robot should already be stationary and at the grab distance (can/should be the same as the hall sensor reading distance)
@@ -467,17 +477,15 @@ class Robot:
             pass
         if self.polarity == NORTH:
             self.LEDR.value(1)
-            print("NORTH")
         elif self.polarity== SOUTH:
             self.LEDG.value(1)
-            print("SOUTH")
         if ticks_diff(ticks_ms(), self.state_start+4000)<2000:
             #self.motorServoLift.set_angle(30)
             pass
         else:
             #self.route_step+=1
             self.change_state(REVERSING)
- 
+            return
     def run_releasing(self):
         if ticks_diff(ticks_ms(), self.state_start)<2000:
             print("opening")
@@ -510,5 +518,7 @@ if __name__=="__main__":
     robot=Robot()
     robot.test_servo()
     robot.run()
+
+
 
 
