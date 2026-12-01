@@ -83,11 +83,14 @@ lower_right = [REVERSE] + start_right + pass_drop + pickup_on_left + pickup_star
 
 #start on central junction
 #route = upper_left + upper_right + lower_left + lower_right
-route = pickup_on_left + pickup_start
 
 ## Robot class
 class Robot:
     def __init__(self):
+        
+        self.route = pickup_on_left + pickup_start
+        
+        
         ## Set up I/O components
         self.lineSensFL=Pin(20, Pin.IN, Pin.PULL_DOWN) #MR connection
         self.lineSensML=Pin(22, Pin.IN, Pin.PULL_DOWN) #ML connection
@@ -334,24 +337,10 @@ class Robot:
     #    self.motorL.Reverse(REVERSESPEED-self.steer)
     
     def run_at_junction(self):
-        if self.route_step>=len(route):
+        if self.route_step>=len(self.route):
             self.change_state(STOPPED)
-            
-        #ENSURE WHICH_BAY AND WHICH_DROP CHECKS ARE ONLY COMMITTED ONCE, NOT EVERY CLOCK CYCLE
-        #elif self.which_bay > 99: #have detected a valid package #just under arbitrary big number
-            #action=route[(self.route_step + ((self.which_bay - 100)*3))] #which_bay = 100 + number bay we are on
-         #   self.which_bay = self.which_bay - 100
-          #  del route[6+(self.which_bay*4):(32-self.which_bay)]
-           # self.which_bay = 0
-        #elif self.which_drop != 0:
-        #    if self.which_drop == 100: #north, red, left
-        #        del route[-10:] #gets rid of end 10 south statements
-        #    elif self.which_drop == -100: #south, green, right
-        #        del route[-20:-10] #gets rid of 10 north statements before south statements
-        #    self.which_drop = 0
-            #[start:stop], start included, stop excluded
         else:
-            action=route[self.route_step]
+            action=self.route[self.route_step]
             self.route_step+=1
             self.act=False
             if action==STRAIGHT:
@@ -423,10 +412,10 @@ class Robot:
                 self.finished_turning=True
         if self.finished_turning: #Once finished turning, moves into the next required state
             print("finished turning", self.lineSensFR.value(), self.lineSensMR.value(),self.lineSensML.value(),self.lineSensFL.value())
-            if self.route_step>=len(route): ### -------------------------------------- deleted +1 and need to check 
+            if self.route_step>=len(self.route): ### -------------------------------------- deleted +1 and need to check 
                 self.change_state(STOPPED)
                 return
-            action=route[self.route_step]
+            action=self.route[self.route_step]
             if action==STRAIGHT or action == LEFT or action == RIGHT:
                 self.change_state(FOLLOW_LINE)
             elif action==DROP:
