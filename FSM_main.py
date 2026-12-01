@@ -72,8 +72,8 @@ right_drop2 = [STRAIGHT, LEFT, DROP, LEFT, STRAIGHT] #assuming DROP is followed 
 right_start = [RIGHT, STRAIGHT, RIGHT]
 
 #DROPOFF ROUTE
-left_dropoff = start_left + left_drop1 + left_drop2 + left_start
-right_dropoff = start_right + right_drop1 + right_drop2 + right_start
+left_dropoff = start_left + left_drop1 + left_start #removed left_drop2 for now
+right_dropoff = start_right + right_drop1 + right_start #removed right_drop2 for now
 dropoff_route = left_dropoff + right_dropoff
 
 upper_left = [STRAIGHT] + start_ramp + pickup_on_left + pickup_start + dropoff_route
@@ -203,6 +203,8 @@ class Robot:
             self.LEDY.value(1)
             self.LEDG.value(0)
             self.LEDR.value(0)
+            self.pickup_added = False
+            self.dropoff_added = False
         else:
             self.set_yellow(True)
             pass
@@ -437,7 +439,7 @@ class Robot:
             if hall_taken == True and self.polarity != NONE:
                 print("grabbing")
                 
-                if pickup_added == False:
+                if self.pickup_added == False:
                     #after turn, before collect, route_step+=1, so we are currently on self.route[route_step] = turn after collect
                     self.route_step += 3*(N-self.which_bay) #SKIP rest of bay checks
                     self.route.extend([REVERSE]*(self.which_bay+2)) #add the required no. reverses to self.route
@@ -447,7 +449,7 @@ class Robot:
                         self.route.extend([REVERSE] + right_corner_start) #right_corner to start
                     elif self.direction == 'lower left':
                         self.route.extend([REVERSE] + left_corner_start) #left_corner to start
-                    pickup_added = True
+                    self.pickup_added = True
                     
                 self.which_bay = 0 #reset for next pickup run
                 self.change_state(GRABBING)
@@ -471,10 +473,18 @@ class Robot:
             pass
         if self.polarity == NORTH:
             self.LEDR.value(1)
-            self.route.extend()
+            
+            if self.dropoff_added == False:
+                self.route.extend(left_dropoff)
+                self.dropoff_added = True
+                
         elif self.polarity== SOUTH:
             self.LEDG.value(1)
-            self.route.extend()
+            
+            if self.dropoff_added == False:
+                self.route.extend(right_dropoff)
+                self.dropoff_added = True
+
         if ticks_diff(ticks_ms(), self.state_start+4000)<2000:
             #self.motorServoLift.set_angle(30)
             pass
