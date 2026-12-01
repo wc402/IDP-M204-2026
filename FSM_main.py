@@ -76,8 +76,8 @@ left_dropoff = start_left + left_drop1 + left_start #removed left_drop2 for now
 right_dropoff = start_right + right_drop1 + right_start #removed right_drop2 for now
 dropoff_route = left_dropoff + right_dropoff
 
-upper_left = [STRAIGHT] + start_ramp + pickup_on_left + pickup_start + dropoff_route
-upper_right = start_ramp + pickup_on_right + pickup_start + dropoff_route
+upper_left = [STRAIGHT] + start_ramp + pickup_on_left + pickup_start # + dropoff_route
+upper_right = start_ramp + pickup_on_right + pickup_start # + dropoff_route
 lower_left = [REVERSE] + start_left + pass_drop + pickup_on_right + pickup_start + [REVERSE] + left_corner_start # + dropoff_route
 lower_right = [REVERSE] + start_right + pass_drop + pickup_on_left + pickup_start + [REVERSE] + right_corner_start # + dropoff_route
 
