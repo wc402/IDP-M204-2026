@@ -47,21 +47,44 @@ STATE_NAMES = ("STOPPED", "IDLE", "FOLLOW_LINE", "AT_JUNCTION", "REVERSING",
                "TURNING", "DETECTING_PACKAGE", "GRABBING", "RELEASING", "PARKING") #Used for debugging print statements
 STRAIGHT, LEFT, RIGHT, SPIN, COLLECT, DROP, PARK, REVERSE, WAIT = range(9) #Possible route actions
 
-## Test route
+#Route mapping
 N=6
-start_ramp = [STRAIGHT, WAIT, STRAIGHT] #assuming WAIT doesn't include moving forward once green
-ramp_pickup = [LEFT, COLLECT, REVERSE, RIGHT]*N
+
+#PICKUP
+start_ramp = [WAIT] #assuming WAIT includes moving forward once green
+pickup_on_left = [LEFT, COLLECT, RIGHT]*N #assuming COLLECT is followed by REVERSE
+pickup_on_right = [RIGHT, COLLECT, LEFT]*N #assuming COLLECT is followed by REVERSE
 pickup_start = [REVERSE] * (N+2)
-start_left_drop = [LEFT, STRAIGHT, RIGHT, LEFT, DROP]
-left_drop_start = [REVERSE, RIGHT, LEFT, STRAIGHT, STRAIGHT]
-start_right_drop = [RIGHT, STRAIGHT, LEFT, RIGHT, DROP]
-right_drop_start = [REVERSE, LEFT, RIGHT, STRAIGHT, STRAIGHT]
-#start_corner = [LEFT, STRAIGHT, RIGHT] #assume Red
-#corner_bay = [RIGHT, DROP] #assume R1 free
-#bay_start = [REVERSE, RIGHT, LEFT, STRAIGHT, STRAIGHT]
-upper_left = start_ramp + ramp_pickup + pickup_start + start_left_drop + left_drop_start + start_right_drop + right_drop_start
-#route= upper_left
-route = [COLLECT]
+pass_drop = [STRAIGHT, STRAIGHT]
+left_corner_start = [RIGHT, STRAIGHT, LEFT, REVERSE]
+right_corner_start = [LEFT, STRAIGHT, RIGHT, REVERSE]
+
+#LEFT DROP
+start_left = [LEFT, STRAIGHT, RIGHT]
+left_drop1 = [RIGHT, DROP, RIGHT] #assuming DROP is followed by REVERSE
+left_drop2 = [STRAIGHT, RIGHT, DROP, RIGHT, STRAIGHT] #assuming DROP is followed by REVERSE
+left_start = [LEFT, STRAIGHT, LEFT]
+
+#RIGHT DROP
+start_right = [RIGHT, STRAIGHT, LEFT]
+right_drop1 = [LEFT, DROP, LEFT] #assuming DROP is followed by REVERSE
+right_drop2 = [STRAIGHT, LEFT, DROP, LEFT, STRAIGHT] #assuming DROP is followed by REVERSE
+right_start = [RIGHT, STRAIGHT, RIGHT]
+
+#DROPOFF ROUTE
+left_dropoff = start_left + left_drop1 + left_drop2 + left_start
+right_dropoff = start_right + right_drop1 + right_drop2 + right_start
+dropoff_route = left_dropoff + right_dropoff
+
+upper_left = [STRAIGHT] + start_ramp + pickup_on_left + pickup_start + dropoff_route
+upper_right = start_ramp + pickup_on_right + pickup_start + dropoff_route
+lower_left = [REVERSE] + start_left + pass_drop + pickup_on_right + pickup_start + [REVERSE] + left_corner_start + dropoff_route
+lower_right = [REVERSE] + start_right + pass_drop + pickup_on_left + pickup_start + [REVERSE] + right_corner_start + dropoff_route
+
+#start on central junction
+#route = upper_left + upper_right + lower_left + lower_right
+route = lower_right
+
 ## Robot class
 class Robot:
     def __init__(self):
@@ -110,6 +133,13 @@ class Robot:
         self.which_bay = 0
         self.which_drop = 0
         self.package_distance_taken=False
+        #variables for navigation
+        self.which_bay = 0
+        self.R1 = True
+        self.R2 = True
+        self.G1 = True
+        self.G2 = True
+        self.free_area = [self.R1, self.R2, self.G1, self.G2]
         
         ## Dictionary to match states to executable functions
         self.handlers = {
@@ -399,17 +429,17 @@ class Robot:
             elif action==PARK:
                 self.route_step+=1
                 self.change_state(PARKING)
-            elif action == WAIT:
-                self.route_step+=1
+            elif action == WAIT: #run_waiting already increments route_step
+                #self.route_step+=1
                 self.change_state(WAITING)
     def run_detecting(self):
         hall_taken=False
         if (ticks_diff(ticks_ms(), self.state_start)<3500):
-            self.run_move_straight()
+            self.run_move_straight() #moves long enough for chassis to hit bay
         else:
             self.motorR.off()
             self.motorL.off()
-            if ticks_diff(ticks_ms(), self.state_start+3000)<HALL_SETTLE:
+            if ticks_diff(ticks_ms(), self.state_start+3500)<HALL_SETTLE:
                 pass
             elif hall_taken == False:
                 self.polarity=self.hallSens.package_polarity()
@@ -417,10 +447,16 @@ class Robot:
                 hall_taken=True
             if hall_taken == True and self.polarity != NONE:
                 print("grabbing")
+                self.route_step += 3*(N-self.which_bay) #SKIP rest of bay checks
+                self.which_bay = 0 #reset for next pickup run
                 self.change_state(GRABBING)
             elif hall_taken == True:
                 print("don't want to grab")
+                self.which_bay += 1 #increment counter
+                if self.which_bay >=6:
+                    self.which_bay = 0 #reset for next pickup run if reached bay 6
                 self.change_state(REVERSING)
+                
                 
     def run_grabbing(self):
         #Robot should already be stationary and at the grab distance (can/should be the same as the hall sensor reading distance)
