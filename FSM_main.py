@@ -198,6 +198,7 @@ class Robot:
             self.LEDY.value(1)
             self.LEDG.value(0)
             self.LEDR.value(0)
+            self.dropoff_added = False
         else:
             self.set_yellow(True)
             pass
@@ -458,6 +459,7 @@ class Robot:
             if hall_taken == True and self.polarity != NONE:
                 print("grabbing")
                 self.route_step += 3*(N-self.which_bay) #SKIP rest of bay checks
+                route+=[REVERSE]*(self.which_bay + 2) #ADD reversing out of pickupbay
                 self.which_bay = 0 #reset for next pickup run
                 self.change_state(GRABBING)
                 return
