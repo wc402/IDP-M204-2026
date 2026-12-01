@@ -72,18 +72,18 @@ right_drop2 = [STRAIGHT, LEFT, DROP, LEFT, STRAIGHT] #assuming DROP is followed 
 right_start = [RIGHT, STRAIGHT, RIGHT]
 
 #DROPOFF ROUTE
-left_dropoff = start_left + left_drop1 + left_drop2 + left_start
-right_dropoff = start_right + right_drop1 + right_drop2 + right_start
+left_dropoff = start_left + left_drop1 + left_start #removed left_drop2 for now
+right_dropoff = start_right + right_drop1 + right_start #removed right_drop2 for now
 dropoff_route = left_dropoff + right_dropoff
 
 upper_left = [STRAIGHT] + start_ramp + pickup_on_left + pickup_start + dropoff_route
 upper_right = start_ramp + pickup_on_right + pickup_start + dropoff_route
-lower_left = [REVERSE] + start_left + pass_drop + pickup_on_right + pickup_start + [REVERSE] + left_corner_start + dropoff_route
-lower_right = [REVERSE] + start_right + pass_drop + pickup_on_left + pickup_start + [REVERSE] + right_corner_start + dropoff_route
+lower_left = [REVERSE] + start_left + pass_drop + pickup_on_right + pickup_start + [REVERSE] + left_corner_start # + dropoff_route
+lower_right = [REVERSE] + start_right + pass_drop + pickup_on_left + pickup_start + [REVERSE] + right_corner_start # + dropoff_route
 
 #start on central junction
 #route = upper_left + upper_right + lower_left + lower_right
-route = pickup_on_left + pickup_start
+route = lower_right
 
 ## Robot class
 class Robot:
@@ -477,8 +477,10 @@ class Robot:
             pass
         if self.polarity == NORTH:
             self.LEDR.value(1)
+            route+=left_dropoff #must ensure only called once
         elif self.polarity== SOUTH:
             self.LEDG.value(1)
+            route+=right_dropoff #must ensure only called once
         if ticks_diff(ticks_ms(), self.state_start+4000)<2000:
             #self.motorServoLift.set_angle(30)
             pass
