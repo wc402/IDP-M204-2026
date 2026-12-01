@@ -90,7 +90,9 @@ class Robot:
         ##Set route variables
         #For now, assuming picking up at lower_right
         self.route = [REVERSE] + start_right + pass_drop + pickup_on_left #up to picking up box
-        
+        self.direction = 'lower right'
+        self.pickup_added = False
+        self.dropoff_added = False
         
         ## Set up I/O components
         self.lineSensFL=Pin(20, Pin.IN, Pin.PULL_DOWN) #MR connection
@@ -434,16 +436,28 @@ class Robot:
                 hall_taken=True
             if hall_taken == True and self.polarity != NONE:
                 print("grabbing")
-                #after turn, before collect, route_step+=1, so we are currently on self.route[route_step] = turn after collect
-                self.route_step += 3*(N-self.which_bay) #SKIP rest of bay checks
-                self.route.extend([REVERSE]*(self.which_bay+2)) #add the required no. reverses to self.route
+                
+                if pickup_added == False:
+                    #after turn, before collect, route_step+=1, so we are currently on self.route[route_step] = turn after collect
+                    self.route_step += 3*(N-self.which_bay) #SKIP rest of bay checks
+                    self.route.extend([REVERSE]*(self.which_bay+2)) #add the required no. reverses to self.route
+                
+                    #extend route in prep for dropoff
+                    if self.direction == 'lower right':
+                        self.route.extend([REVERSE] + right_corner_start) #right_corner to start
+                    elif self.direction == 'lower left':
+                        self.route.extend([REVERSE] + left_corner_start) #left_corner to start
+                    pickup_added = True
+                    
                 self.which_bay = 0 #reset for next pickup run
                 self.change_state(GRABBING)
                 return
+            
             elif hall_taken == True:
                 print("don't want to grab")
                 self.which_bay += 1 #increment counter
                 if self.which_bay >=6:
+                    self.route.extend([REVERSE]*(self.which_bay+2)) #add the required no. reverses to self.route
                     self.which_bay = 0 #reset for next pickup run if reached bay 6
                 self.change_state(REVERSING)
                 return
@@ -457,8 +471,10 @@ class Robot:
             pass
         if self.polarity == NORTH:
             self.LEDR.value(1)
+            self.route.extend()
         elif self.polarity== SOUTH:
             self.LEDG.value(1)
+            self.route.extend()
         if ticks_diff(ticks_ms(), self.state_start+4000)<2000:
             #self.motorServoLift.set_angle(30)
             pass
