@@ -87,8 +87,9 @@ lower_right = [REVERSE] + start_right + pass_drop + pickup_on_left + pickup_star
 ## Robot class
 class Robot:
     def __init__(self):
-        
-        self.route = pickup_on_left + pickup_start
+        ##Set route variables
+        #For now, assuming picking up at lower_right
+        self.route = [REVERSE] + start_right + pass_drop + pickup_on_left #up to picking up box
         
         
         ## Set up I/O components
@@ -323,18 +324,6 @@ class Robot:
             
         #self.motorL.Reverse(BASESPEED-self.steer)
         #self.motorR.Reverse(BASESPEED+self.steer)           
-        
-    #Reversing without junction detection
-    #def run_move_backwards(self):
-    #    error=self.lineSensML.value()-self.lineSensMR.value()
-    #    if error !=0:
-    #        self.last_error=error
-    #        self.steer-=error*STEP_R
-    #    else:
-    #        self.steer=0
-    #    self.steer=max(-MAXSTEER, min(MAXSTEER, self.steer))
-    #    self.motorR.Reverse(REVERSESPEED+self.steer)
-    #    self.motorL.Reverse(REVERSESPEED-self.steer)
     
     def run_at_junction(self):
         if self.route_step>=len(self.route):
@@ -445,7 +434,9 @@ class Robot:
                 hall_taken=True
             if hall_taken == True and self.polarity != NONE:
                 print("grabbing")
+                #after turn, before collect, route_step+=1, so we are currently on self.route[route_step] = turn after collect
                 self.route_step += 3*(N-self.which_bay) #SKIP rest of bay checks
+                self.route.extend([REVERSE]*(self.which_bay+2)) #add the required no. reverses to self.route
                 self.which_bay = 0 #reset for next pickup run
                 self.change_state(GRABBING)
                 return
