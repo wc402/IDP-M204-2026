@@ -473,7 +473,7 @@ class Robot:
         #Robot should already be stationary and at the grab distance (can/should be the same as the hall sensor reading distance)
         if ticks_diff(ticks_ms(), self.state_start)<1000:
             self.motorServoGrab.set_angle(0)
-        if ticks_diff(ticks_ms(), self.state_start+2000)<2000:
+        if ticks_diff(ticks_ms(), self.state_start+1000)<2000:
             #self.motorServoLift.set_angle(0)'=
             pass
         if not self.dropoff_added:
@@ -485,7 +485,7 @@ class Robot:
                 self.LEDG.value(1)
                 route.extend(right_dropoff)
                 self.dropoff_added = True
-        if ticks_diff(ticks_ms(), self.state_start+4000)<2000:
+        if ticks_diff(ticks_ms(), self.state_start+3000)<1000:
             #self.motorServoLift.set_angle(30)
             pass
         else:
