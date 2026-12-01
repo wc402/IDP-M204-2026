@@ -7,14 +7,14 @@ from servo_motor import servoMotor
 from IR_sensor import IRSens
 
 ## Calibration constants
-BASESPEED=70 #Initial motor speed (both motors, pwm %)
+BASESPEED=80 #Initial motor speed (both motors, pwm %)
 SEARCHSPEED=50 #Speed for final, untimed turn segement (pwm%)
-REVERSESPEED=50
+REVERSESPEED=60
 STEP_F=1 #Error multiplication factor for line following control (moving forwards)
 STEP_R=1 #Error multiplication factor for line following control (moving backwards)
 MAXSTEER=20 #Maximum additional steering for path correction (pwm%)
 HALL_THRESHOLD=15 #Change in reading required for a magnet to be deemed present(mV, CALIBRATE)
-HALL_DISTANCE=30 #Distance at which Hall reading is taken to determine the polarity of a package (mm, CALIBRATE)
+HALL_DISTANCE=40 #Distance at which Hall reading is taken to determine the polarity of a package (mm, CALIBRATE)
 PACKAGE_DISTANCE=420 #Distance sensor reading below which a package is determined to be in a bay (mm, CALIBRATE)
 HALL_SETTLE=100 #time delay before taking a hall sensor reading)(ms)
 GRAB_DISTANCE =50#Distance at which grabber is engaged (CALIBRATE)
@@ -26,7 +26,7 @@ TIMEOUT_SPIN=3500 #ms for initial, timed segment of 180 degree turn
 TIMEOUT_FORWARD=600 # time to move wheels forward onto junction for a turn (ms)
 TIMEOUT_DETECTION=3000 #Time limit for a detection (unused)
 REVERSE_MS=1500 #time to reverse before going forwards to correct line following (ms)
-FORWARD_MS=200 #time to go forwards during reversing to correct line following (ms)
+FORWARD_MS=300 #time to go forwards during reversing to correct line following (ms)
 SERVO_GRAB_CAL_TABLE = [ #Used to calibrate servo motors
     (0,   5332),
     (27,  11897),
@@ -61,7 +61,7 @@ right_drop_start = [REVERSE, LEFT, RIGHT, STRAIGHT, STRAIGHT]
 #bay_start = [REVERSE, RIGHT, LEFT, STRAIGHT, STRAIGHT]
 upper_left = start_ramp + ramp_pickup + pickup_start + start_left_drop + left_drop_start + start_right_drop + right_drop_start
 #route= upper_left
-route = [COLLECT, RIGHT, STRAIGHT]
+route = [COLLECT]
 ## Robot class
 class Robot:
     def __init__(self):
@@ -404,42 +404,27 @@ class Robot:
                 self.change_state(WAITING)
     def run_detecting(self):
         hall_taken=False
-        if (ticks_diff(ticks_ms(), self.state_start)<1000): #Moves forward into the bay to allow a reliable ToF reading
+        if (ticks_diff(ticks_ms(), self.state_start)<3500):
             self.run_move_straight()
-        elif self.package_distance_taken is False:
+        else:
             self.motorR.off()
             self.motorL.off()
-            distance=self.distanceSens.read_distance()
-            self.package_distance_taken = True
-        elif self.package_distance_taken is True:
-            distance=self.distanceSens.read_distance()
-            print(distance)
-            if (distance <= PACKAGE_DISTANCE) and (distance >= HALL_DISTANCE): #If a package is present, moves forward to allow a hall sensor reading
-                self.run_move_straight()
-                print("moving to hall")
-            elif (distance <= PACKAGE_DISTANCE) and (distance <HALL_DISTANCE): #Takes hall sensor reading at appropriate distance if package present
-                self.motorR.off()
-                self.motorL.off()
-                if ticks_diff(ticks_ms(), self.state_start+1000)<HALL_SETTLE:
-                    print("hall settle")
-                    pass
+            if ticks_diff(ticks_ms(), self.state_start+3000)<HALL_SETTLE:
+                pass
+            elif hall_taken == False:
                 self.polarity=self.hallSens.package_polarity()
                 print(self.polarity)
                 hall_taken=True
-            elif distance > PACKAGE_DISTANCE: #Reverses out of bay if no package present
-                #self.route_step +=1 #Assumes next route step hard coded into route, will depend on navigation implementation
-                print("no package detected")
-                self.change_state(REVERSING) #Will need to reverse regardless of navigation decisions
-            if hall_taken and self.polarity is not NONE: #Package is magnetic so need to grab it
+            if hall_taken == True and self.polarity != NONE:
                 print("grabbing")
                 self.change_state(GRABBING)
-            elif hall_taken: #Package is a dummy, see same reasoning as above
-                print("dummy detected")
-                #self.route_step+=1
+            elif hall_taken == True:
+                print("don't want to grab")
                 self.change_state(REVERSING)
+                
     def run_grabbing(self):
         #Robot should already be stationary and at the grab distance (can/should be the same as the hall sensor reading distance)
-        if ticks_diff(ticks_ms(), self.state_start)<2000:
+        if ticks_diff(ticks_ms(), self.state_start)<1000:
             self.motorServoGrab.set_angle(0)
         if ticks_diff(ticks_ms(), self.state_start+2000)<2000:
             #self.motorServoLift.set_angle(0)'=
@@ -489,36 +474,5 @@ if __name__=="__main__":
     robot=Robot()
     robot.test_servo()
     robot.run()
-            
-            
-
-                
-                
-            
-        
-        
-        
-        
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
