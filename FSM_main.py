@@ -426,12 +426,12 @@ class Robot:
                 self.change_state(WAITING)
     def run_detecting(self):
         hall_taken=False
-        if (ticks_diff(ticks_ms(), self.state_start)<3500):
+        if (ticks_diff(ticks_ms(), self.state_start)<3000):
             self.run_move_straight() #moves long enough for chassis to hit bay
         else:
             self.motorR.off()
             self.motorL.off()
-            if ticks_diff(ticks_ms(), self.state_start+3500)<HALL_SETTLE:
+            if ticks_diff(ticks_ms(), self.state_start+3000)<HALL_SETTLE:
                 pass
             elif hall_taken == False:
                 self.polarity=self.hallSens.package_polarity()
