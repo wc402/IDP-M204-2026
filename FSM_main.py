@@ -184,6 +184,7 @@ class Robot:
         self.state=new_state
         self.state_start=ticks_ms()
         print("Now " + STATE_NAMES[new_state])
+        self.steer, self.last_error = 0,0
         if self.state == WAITING:        # leaving WAITING
             self.IRSens.close()
         if new_state==STOPPED:
@@ -196,7 +197,7 @@ class Robot:
         elif new_state== IDLE:
             self.motorR.off()
             self.motorL.off()
-            self.steer, self.last_error, self.route_step, self.junction_count, self.clear_count =0,0,0,0,0
+            self.route_step, self.junction_count, self.clear_count =0,0,0
             self.polarity=None
             self.act = False
             self.turn=LEFT
@@ -210,8 +211,6 @@ class Robot:
             self.set_yellow(True)
             pass
         if new_state == FOLLOW_LINE:
-            self.steer=0
-            self.last_error=0
             self.junction_count=0
             self.clear_count=0
         elif new_state == TURNING:
@@ -222,8 +221,6 @@ class Robot:
             self.turn_correctionFR=False
             self.turn_correctionFL=False
         if new_state==REVERSING:
-            self.steer=0
-            self.last_error=0
             self.junction_count=0
             self.clear_count=0
         elif new_state== GRABBING:
@@ -323,8 +320,6 @@ class Robot:
             self.motorR.Reverse(REVERSESPEED)
             self.motorL.Reverse(REVERSESPEED)
         else:
-            self.steer = 0
-            self.last_error=0
             self.run_move_straight()
             
         #self.motorL.Reverse(BASESPEED-self.steer)
@@ -421,8 +416,8 @@ class Robot:
             elif action==PARK:
                 self.route_step+=1
                 self.change_state(PARKING)
-            elif action == WAIT: #run_waiting already increments route_step
-                #self.route_step+=1
+            elif action == WAIT:
+                self.route_step+=1
                 self.change_state(WAITING)
             elif action == REVERSE:
                 self.change_state(REVERSING)
@@ -473,14 +468,12 @@ class Robot:
     def run_grabbing(self):
         #Robot should already be stationary and at the grab distance (can/should be the same as the hall sensor reading distance)
         elapsed=ticks_diff(ticks_ms(), self.state_start)
-        if self.direction == "upper left" or self.direction == "upper right":
-            if elapsed <3000:
+        if self.direction == "lower left" or self.direction == "lower right":
+            if elapsed <2000:
                 self.motorServoGrab.set_angle(0)
             elif 3000 <= elapsed <4000:
                 self.motorServoLift.set_angle(5)
-            else:
-                self.grabbing=True
-        elif self.direction == "lower left" or self.direction == "lower right":
+        elif self.direction == "upper left" or self.direction == "upper right"
             if elapsed<1000:
                 self.motorServoLift.set_angle(5)
             elif 1000<= elapsed<4000:
@@ -527,7 +520,6 @@ class Robot:
         self.IRSens.update()
         if self.IRSens.detected():
             print("--Detected--")
-            self.route_step+=1
             self.change_state(FOLLOW_LINE)
             
     def test_servo(self):
