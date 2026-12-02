@@ -91,7 +91,7 @@ class Robot:
         #For now, assuming picking up at lower_right
         #self.route = [REVERSE] + start_right + pass_drop + pickup_on_left #up to picking up box
         #self.route = pickup_on_left
-        self.route = pickup_on_left
+        self.route = [COLLECT]
         self.direction = 'upper right'
         self.pickup_added = False
         
@@ -430,8 +430,12 @@ class Robot:
                 self.change_state(REVERSING)
     def run_detecting(self):
         hall_taken=False
-        if (ticks_diff(ticks_ms(), self.state_start)<2000):
-            self.run_move_straight() #moves long enough for chassis to detect polarity
+        if self.direction == "lower left" or self.direction == "lower right":
+            if (ticks_diff(ticks_ms(), self.state_start)<2000):
+                self.run_move_straight() #moves long enough for chassis to detect polarity
+        elif self.direction == "upper left" or self.direction == "upper right":
+            if (ticks_diff(ticks_ms(), self.state_start)<1500):
+                self.run_move_straight() #moves long enough for chassis to detect polarity
         else:
             self.motorR.off()
             self.motorL.off()
