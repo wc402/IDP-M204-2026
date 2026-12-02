@@ -470,11 +470,16 @@ class Robot:
     def run_grabbing(self):
         #Robot should already be stationary and at the grab distance (can/should be the same as the hall sensor reading distance)
         elapsed=ticks_diff(ticks_ms(), self.state_start)
-        if elapsed<2000:
-            self.motorServoGrab.set_angle(0)
-        if elapsed >= 2000 and elapsed <3000:
-            #self.motorServoLift.set_angle(0)'=
-            pass
+        if self.direction == "lower left" or self.direction == "lower right"
+            if elapsed <2000:
+                self.motorServoGrab.set_angle(0)
+            elif 2000 <= elapsed <3000:
+                self.motorServoLift.set_angle(5)
+        elif self.direction == "upper left" or self.direction == "upper right"
+            if elapsed<1000:
+                self.motorServoLift.set_angle(5)
+            elif 1000<= elapsed<3000:
+                self.motorServoGrab.set_angle(0)
         if self.polarity == NORTH:
             self.LEDR.value(1)
             
@@ -488,17 +493,15 @@ class Robot:
             if self.dropoff_added == False:
                 self.route.extend(right_dropoff)
                 self.dropoff_added = True
-
-        if elapsed >=3000 and elapsed <5000:
-            #self.motorServoLift.set_angle(30)
-            pass
         else:
             #self.route_step+=1
             self.change_state(REVERSING)
             return
     def run_releasing(self):
-        if ticks_diff(ticks_ms(), self.state_start)<2000:
-            print("opening")
+        elapsed=ticks_diff(ticks_ms(), self.state_start)
+        if elapsed < 1000:
+            self.motorServoLift.set_angle(0)
+        elif 1000 <= elapsed <= 3000:
             self.motorServoGrab.open_grabber()
             self.LEDR.value(0)
             self.LEDG.value(0)
