@@ -92,7 +92,7 @@ class Robot:
         #self.route = [REVERSE] + start_right + pass_drop + pickup_on_left #up to picking up box
         #self.route = pickup_on_left
         self.route = [COLLECT]
-        self.direction = 'upper right'
+        self.direction = 'lower left'
         self.pickup_added = False
         
         self.dropoff_added = False
@@ -429,54 +429,57 @@ class Robot:
             elif action == REVERSE:
                 self.change_state(REVERSING)
     def run_detecting(self):
+        print(ticks_ms, self.state_start, ticks_diff(ticks_ms(), self.state_start))
         hall_taken=False
         if self.direction == "lower left" or self.direction == "lower right":
             if (ticks_diff(ticks_ms(), self.state_start)<2000):
+                print("moving lower")
                 self.run_move_straight() #moves long enough for chassis to detect polarity
+            else:
+                self.motorR.off()
+                self.motorL.off()  
         elif self.direction == "upper left" or self.direction == "upper right":
             if (ticks_diff(ticks_ms(), self.state_start)<1500):
+                print("moving upper")
                 self.run_move_straight() #moves long enough for chassis to detect polarity
-        else:
-            self.motorR.off()
-            self.motorL.off()
-            if ticks_diff(ticks_ms(), self.state_start+2000)<HALL_SETTLE:
-                pass
-            elif hall_taken == False:
-                self.polarity=self.hallSens.package_polarity()
-                print(self.polarity)
-                hall_taken=True
-            if hall_taken == True and self.polarity != NONE:
-                print("grabbing")
-                
-                if self.pickup_added == False:
-                    #after turn, before collect, route_step+=1, so we are currently on self.route[route_step] = turn after collect
-                    #self.route_step += 3*(N-self.which_bay) #SKIP rest of bay checks
-                    self.route_step = len(self.route)
-                
-                    #extend route in prep for dropoff
-                    if self.direction == 'lower right' or self.direction == 'upper left': #purposefully other way round
-                        
-                        self.route.extend([LEFT])
-                        self.route.extend([STRAIGHT]*(self.which_bay)) #add the required no. reverses to self.route
-                        #self.route.extend([REVERSE] + right_corner_start) #right_corner to start
-                    elif self.direction == 'lower left' or self.direction == 'upper right':
-                        self.route.extend([RIGHT])
-                        self.route.extend([STRAIGHT]*(self.which_bay)) #add the required no. reverses to self.route
-                        self.route.extend([REVERSE] + left_corner_start) #left_corner to start
-                    self.pickup_added = True
+            else:
+                self.motorR.off()
+                self.motorL.off()
+        if ticks_diff(ticks_ms(), self.state_start+2000)<HALL_SETTLE:
+            pass
+        elif hall_taken == False:
+            self.polarity=self.hallSens.package_polarity()
+            print(self.polarity)
+            hall_taken=True
+        if hall_taken == True and self.polarity != NONE:
+            print("grabbing")
+            if self.pickup_added == False:
+                #after turn, before collect, route_step+=1, so we are currently on self.route[route_step] = turn after collect
+                #self.route_step += 3*(N-self.which_bay) #SKIP rest of bay checks
+                self.route_step = len(self.route)
+                #extend route in prep for dropoff
+                if self.direction == 'lower right' or self.direction == 'upper left': #purposefully other way round
+                    self.route.extend([LEFT])
+                    self.route.extend([STRAIGHT]*(self.which_bay)) #add the required no. reverses to self.route
+                    #self.route.extend([REVERSE] + right_corner_start) #right_corner to start
+                elif self.direction == 'lower left' or self.direction == 'upper right':
+                    self.route.extend([RIGHT])
+                    self.route.extend([STRAIGHT]*(self.which_bay)) #add the required no. reverses to self.route
+                    self.route.extend([REVERSE] + left_corner_start) #left_corner to start
+                self.pickup_added = True
                     
-                self.which_bay = 0 #reset for next pickup run
-                self.change_state(GRABBING)
-                return
+            self.which_bay = 0 #reset for next pickup run
+            self.change_state(GRABBING)
+            return
             
-            elif hall_taken == True:
-                print("don't want to grab")
-                self.which_bay += 1 #increment counter
-                if self.which_bay >=6:
-                    self.route.extend([REVERSE]*(self.which_bay+2)) #add the required no. reverses to self.route
-                    self.which_bay = 0 #reset for next pickup run if reached bay 6
-                self.change_state(REVERSING)
-                return
+        elif hall_taken == True:
+            print("don't want to grab")
+            self.which_bay += 1 #increment counter
+            if self.which_bay >=6:
+                self.route.extend([REVERSE]*(self.which_bay+2)) #add the required no. reverses to self.route
+                self.which_bay = 0 #reset for next pickup run if reached bay 6
+            self.change_state(REVERSING)
+            return
             
     def run_grabbing(self):
         #Robot should already be stationary and at the grab distance (can/should be the same as the hall sensor reading distance)
@@ -550,6 +553,8 @@ if __name__=="__main__":
     robot=Robot()
     robot.test_servo()
     robot.run()
+
+
 
 
 
