@@ -90,8 +90,8 @@ class Robot:
         ##Set route variables
         #For now, assuming picking up at lower_right
         #self.route = [REVERSE] + start_right + pass_drop + pickup_on_left #up to picking up box
-        self.route = pickup_on_right
-        self.direction = 'lower left'
+        self.route = pickup_on_left
+        self.direction = 'lower right'
         self.pickup_added = False
         self.dropoff_added = False
         
@@ -103,7 +103,7 @@ class Robot:
         self.motorR=Motor(dirPin=4, PWMPin=5)
         self.motorL=Motor(dirPin=7, PWMPin=6)
         self.motorServoGrab=servoMotor(SERVO_GRAB_CAL_TABLE, 15, 27,0)
-        #self.motorServoLift=servoMotor(SERVO_GRAB_CAL_TABLE, 13, 27,90)
+        self.motorServoLift=servoMotor(SERVO_GRAB_CAL_TABLE, 13, 27,0)
         self.buttonSS=Pin(17, Pin.IN, Pin.PULL_DOWN)
         self.LEDY=Pin(11, Pin.OUT) #LEDs
         self.LEDR=Pin(10, Pin.OUT) #NEED LEDY=11, LEDR=10 FOR ACTUAL RUN
@@ -397,11 +397,11 @@ class Robot:
                 self.turn_correctionFR=False
                 self.finished_turning=True
         elif self.turn_correctionFL==True: #If far left sensor is on, robot slowly turns until the middle right sensor is back on the line
-            print("correcting left")
+            #print("correcting left")
             if self.lineSensMR.value()==0: 
                 self.motorR.Forward(SEARCHSPEED)
                 self.motorL.Reverse(SEARCHSPEED)
-            elif self.lineSensML.value()==1:
+            elif self.lineSensMR.value()==1:
                 self.turn_correctionFL=False
                 self.finished_turning=True
         if self.finished_turning: #Once finished turning, moves into the next required state
@@ -444,13 +444,16 @@ class Robot:
                 
                 if self.pickup_added == False:
                     #after turn, before collect, route_step+=1, so we are currently on self.route[route_step] = turn after collect
-                    self.route_step += 3*(N-self.which_bay) #SKIP rest of bay checks
-                    self.route.extend([REVERSE]*(self.which_bay+2)) #add the required no. reverses to self.route
+                    #self.route_step += 3*(N-self.which_bay) #SKIP rest of bay checks
                 
                     #extend route in prep for dropoff
                     if self.direction == 'lower right':
+                        self.route.extend([RIGHT])
+                        self.route.extend([REVERSE]*(self.which_bay+3)) #add the required no. reverses to self.route
                         self.route.extend([REVERSE] + right_corner_start) #right_corner to start
                     elif self.direction == 'lower left':
+                        self.route.extend([RIGHT])
+                        self.route.extend([REVERSE]*(self.which_bay+3)) #add the required no. reverses to self.route
                         self.route.extend([REVERSE] + left_corner_start) #left_corner to start
                     self.pickup_added = True
                     
@@ -466,15 +469,24 @@ class Robot:
                     self.which_bay = 0 #reset for next pickup run if reached bay 6
                 self.change_state(REVERSING)
                 return
-                
+            
     def run_grabbing(self):
         #Robot should already be stationary and at the grab distance (can/should be the same as the hall sensor reading distance)
         elapsed=ticks_diff(ticks_ms(), self.state_start)
-        if elapsed<2000:
-            self.motorServoGrab.set_angle(0)
-        if elapsed >= 2000 and elapsed <3000:
-            #self.motorServoLift.set_angle(0)'=
-            pass
+        if self.direction == "upper left" or self.direction == "upper right":
+            if elapsed <3000:
+                self.motorServoGrab.set_angle(0)
+            elif 3000 <= elapsed <4000:
+                self.motorServoLift.set_angle(5)
+            else:
+                self.grabbing=True
+        elif self.direction == "lower left" or self.direction == "lower right":
+            if elapsed<1000:
+                self.motorServoLift.set_angle(5)
+            elif 1000<= elapsed<4000:
+                self.motorServoGrab.set_angle(0)
+            else:
+                self.grabbing=True
         if self.polarity == NORTH:
             self.LEDR.value(1)
             
@@ -488,14 +500,12 @@ class Robot:
             if self.dropoff_added == False:
                 self.route.extend(right_dropoff)
                 self.dropoff_added = True
-
-        if elapsed >=3000 and elapsed <5000:
-            #self.motorServoLift.set_angle(30)
-            pass
-        else:
-            #self.route_step+=1
+        if self.grabbing:
             self.change_state(REVERSING)
             return
+        
+        
+        
     def run_releasing(self):
         if ticks_diff(ticks_ms(), self.state_start)<2000:
             print("opening")
@@ -528,6 +538,8 @@ if __name__=="__main__":
     robot=Robot()
     robot.test_servo()
     robot.run()
+
+
 
 
 
