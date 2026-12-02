@@ -89,8 +89,9 @@ class Robot:
     def __init__(self):
         ##Set route variables
         #For now, assuming picking up at lower_right
-        self.route = [REVERSE] + start_right + pass_drop + pickup_on_left #up to picking up box
-        self.direction = 'lower right'
+        #self.route = [REVERSE] + start_right + pass_drop + pickup_on_left #up to picking up box
+        self.route = pickup_on_right
+        self.direction = 'lower left'
         self.pickup_added = False
         self.dropoff_added = False
         
@@ -308,7 +309,6 @@ class Robot:
                 self.clear_count=0
             if self.junction_count>=JUNCTION_LOOPS:
                 self.change_state(AT_JUNCTION)
-                print ('escape from reversing')
                 return #can move on from reversing
         elif not self.act:
             if self.lineSensFL.value()==0 and self.lineSensFR.value()==0:
@@ -424,14 +424,16 @@ class Robot:
             elif action == WAIT: #run_waiting already increments route_step
                 #self.route_step+=1
                 self.change_state(WAITING)
+            elif action == REVERSE:
+                self.change_state(REVERSING)
     def run_detecting(self):
         hall_taken=False
-        if (ticks_diff(ticks_ms(), self.state_start)<3000):
-            self.run_move_straight() #moves long enough for chassis to hit bay
+        if (ticks_diff(ticks_ms(), self.state_start)<2800):
+            self.run_move_straight() #moves long enough for chassis to detect polarity
         else:
             self.motorR.off()
             self.motorL.off()
-            if ticks_diff(ticks_ms(), self.state_start+3000)<HALL_SETTLE:
+            if ticks_diff(ticks_ms(), self.state_start+2800)<HALL_SETTLE:
                 pass
             elif hall_taken == False:
                 self.polarity=self.hallSens.package_polarity()
@@ -468,9 +470,9 @@ class Robot:
     def run_grabbing(self):
         #Robot should already be stationary and at the grab distance (can/should be the same as the hall sensor reading distance)
         elapsed=ticks_diff(ticks_ms(), self.state_start)
-        if elapsed<1000:
+        if elapsed<2000:
             self.motorServoGrab.set_angle(0)
-        if elapsed <= 1000 and elapsed <2000:
+        if elapsed >= 2000 and elapsed <3000:
             #self.motorServoLift.set_angle(0)'=
             pass
         if self.polarity == NORTH:
@@ -487,7 +489,7 @@ class Robot:
                 self.route.extend(right_dropoff)
                 self.dropoff_added = True
 
-        if elapsed >=2000 and elapsed <4000:
+        if elapsed >=3000 and elapsed <5000:
             #self.motorServoLift.set_angle(30)
             pass
         else:
@@ -526,6 +528,8 @@ if __name__=="__main__":
     robot=Robot()
     robot.test_servo()
     robot.run()
+
+
 
 
 
