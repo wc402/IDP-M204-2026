@@ -44,7 +44,7 @@ SERVO_GRAB_CAL_TABLE = [ #Used to calibrate servo motors
 ## State definition
 (STOPPED, IDLE, FOLLOW_LINE, AT_JUNCTION, REVERSING, TURNING, DETECTING_PACKAGE, GRABBING, RELEASING, PARKING, WAITING)=range(11) #Possible states
 STATE_NAMES = ("STOPPED", "IDLE", "FOLLOW_LINE", "AT_JUNCTION", "REVERSING",
-               "TURNING", "DETECTING_PACKAGE", "GRABBING", "RELEASING", "PARKING") #Used for debugging print statements
+               "TURNING", "DETECTING_PACKAGE", "GRABBING", "RELEASING", "PARKING", "WAITING") #Used for debugging print statements
 STRAIGHT, LEFT, RIGHT, SPIN, COLLECT, DROP, PARK, REVERSE, WAIT = range(9) #Possible route actions
 
 #Route mapping
@@ -296,7 +296,6 @@ class Robot:
         self.motorL.Forward(BASESPEED+self.steer)
     #Reversing with junction detection
     def run_reversing(self):
-        print(self.act)
         #error=self.lineSensML.value()-self.lineSensMR.value()
         #if error !=0:
          ##   self.last_error=error
@@ -324,6 +323,8 @@ class Robot:
             self.motorR.Reverse(REVERSESPEED)
             self.motorL.Reverse(REVERSESPEED)
         else:
+            self.steer = 0
+            self.last_error=0
             self.run_move_straight()
             
         #self.motorL.Reverse(BASESPEED-self.steer)
@@ -466,9 +467,10 @@ class Robot:
                 
     def run_grabbing(self):
         #Robot should already be stationary and at the grab distance (can/should be the same as the hall sensor reading distance)
-        if ticks_diff(ticks_ms(), self.state_start)<1000:
+        elapsed=ticks_diff(ticks_ms(), self.state_start)
+        if elapsed<1000:
             self.motorServoGrab.set_angle(0)
-        if ticks_diff(ticks_ms(), self.state_start+2000)<2000:
+        if elapsed <= 1000 and elapsed <2000:
             #self.motorServoLift.set_angle(0)'=
             pass
         if self.polarity == NORTH:
@@ -485,7 +487,7 @@ class Robot:
                 self.route.extend(right_dropoff)
                 self.dropoff_added = True
 
-        if ticks_diff(ticks_ms(), self.state_start+4000)<2000:
+        if elapsed >=2000 and elapsed <4000:
             #self.motorServoLift.set_angle(30)
             pass
         else:
@@ -512,7 +514,7 @@ class Robot:
         if self.IRSens.detected():
             print("--Detected--")
             self.route_step+=1
-            self.change_state(STRAIGHT)
+            self.change_state(FOLLOW_LINE)
             
     def test_servo(self):
         #self.motorServoLift.set_angle(0)
