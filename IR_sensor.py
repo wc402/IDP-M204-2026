@@ -33,7 +33,6 @@ class IRSens:
     def detected(self):
         #Returns true if the last full window contained enough IR pulses
         self.update()
-        print(self.seen)
         return self.seen
     def close(self):
         #Stop counting and disable the pin interrupt

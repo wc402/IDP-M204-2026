@@ -90,9 +90,11 @@ class Robot:
         ##Set route variables
         #For now, assuming picking up at lower_right
         #self.route = [REVERSE] + start_right + pass_drop + pickup_on_left #up to picking up box
-        self.route = pickup_on_left
-        self.direction = 'lower right'
+        #self.route = pickup_on_left
+        self.route = [STRAIGHT, WAIT]+pickup_on_right
+        self.direction = 'upper right'
         self.pickup_added = False
+        
         self.dropoff_added = False
         
         ## Set up I/O components
@@ -184,7 +186,6 @@ class Robot:
         self.state=new_state
         self.state_start=ticks_ms()
         print("Now " + STATE_NAMES[new_state])
-        self.steer, self.last_error = 0,0
         if self.state == WAITING:        # leaving WAITING
             self.IRSens.close()
         if new_state==STOPPED:
@@ -197,7 +198,7 @@ class Robot:
         elif new_state== IDLE:
             self.motorR.off()
             self.motorL.off()
-            self.route_step, self.junction_count, self.clear_count =0,0,0
+            self.steer, self.last_error, self.route_step, self.junction_count, self.clear_count =0,0,0,0,0
             self.polarity=None
             self.act = False
             self.turn=LEFT
@@ -211,6 +212,8 @@ class Robot:
             self.set_yellow(True)
             pass
         if new_state == FOLLOW_LINE:
+            self.steer=0
+            self.last_error=0
             self.junction_count=0
             self.clear_count=0
         elif new_state == TURNING:
@@ -221,6 +224,8 @@ class Robot:
             self.turn_correctionFR=False
             self.turn_correctionFL=False
         if new_state==REVERSING:
+            self.steer=0
+            self.last_error=0
             self.junction_count=0
             self.clear_count=0
         elif new_state== GRABBING:
@@ -317,9 +322,11 @@ class Robot:
         
         elapsed=ticks_diff(ticks_ms(), self.state_start)
         if elapsed % (REVERSE_MS + FORWARD_MS)<REVERSE_MS:
-            self.motorR.Reverse(REVERSESPEED)
+            self.motorR.Reverse(0.9*REVERSESPEED)
             self.motorL.Reverse(REVERSESPEED)
         else:
+            self.steer = 0
+            self.last_error=0
             self.run_move_straight()
             
         #self.motorL.Reverse(BASESPEED-self.steer)
@@ -416,19 +423,19 @@ class Robot:
             elif action==PARK:
                 self.route_step+=1
                 self.change_state(PARKING)
-            elif action == WAIT:
-                self.route_step+=1
+            elif action == WAIT: #run_waiting already increments route_step
+                #self.route_step+=1
                 self.change_state(WAITING)
             elif action == REVERSE:
                 self.change_state(REVERSING)
     def run_detecting(self):
         hall_taken=False
-        if (ticks_diff(ticks_ms(), self.state_start)<2800):
+        if (ticks_diff(ticks_ms(), self.state_start)<2500):
             self.run_move_straight() #moves long enough for chassis to detect polarity
         else:
             self.motorR.off()
             self.motorL.off()
-            if ticks_diff(ticks_ms(), self.state_start+2800)<HALL_SETTLE:
+            if ticks_diff(ticks_ms(), self.state_start+2500)<HALL_SETTLE:
                 pass
             elif hall_taken == False:
                 self.polarity=self.hallSens.package_polarity()
@@ -442,11 +449,11 @@ class Robot:
                     #self.route_step += 3*(N-self.which_bay) #SKIP rest of bay checks
                 
                     #extend route in prep for dropoff
-                    if self.direction == 'lower right':
+                    if self.direction == 'lower right' or self.direction == 'upper left': #purposefully other way round
                         self.route.extend([RIGHT])
                         self.route.extend([REVERSE]*(self.which_bay+3)) #add the required no. reverses to self.route
                         self.route.extend([REVERSE] + right_corner_start) #right_corner to start
-                    elif self.direction == 'lower left':
+                    elif self.direction == 'lower left' or self.direction == 'upper right':
                         self.route.extend([RIGHT])
                         self.route.extend([REVERSE]*(self.which_bay+3)) #add the required no. reverses to self.route
                         self.route.extend([REVERSE] + left_corner_start) #left_corner to start
@@ -468,14 +475,16 @@ class Robot:
     def run_grabbing(self):
         #Robot should already be stationary and at the grab distance (can/should be the same as the hall sensor reading distance)
         elapsed=ticks_diff(ticks_ms(), self.state_start)
-        if self.direction == "lower left" or self.direction == "lower right":
-            if elapsed <2000:
+        if self.direction == "upper left" or self.direction == "upper right":
+            if elapsed <3000:
                 self.motorServoGrab.set_angle(0)
             elif 3000 <= elapsed <4000:
-                self.motorServoLift.set_angle(5)
-        elif self.direction == "upper left" or self.direction == "upper right"
+                self.motorServoLift.set_angle(10)
+            else:
+                self.grabbing=True
+        elif self.direction == "lower left" or self.direction == "lower right":
             if elapsed<1000:
-                self.motorServoLift.set_angle(5)
+                self.motorServoLift.set_angle(10)
             elif 1000<= elapsed<4000:
                 self.motorServoGrab.set_angle(0)
             else:
@@ -500,10 +509,8 @@ class Robot:
         
         
     def run_releasing(self):
-        elapsed=ticks_diff(ticks_ms(), self.state_start)
-        if elapsed < 1000:
-            self.motorServoLift.set_angle(0)
-        elif 1000 <= elapsed <= 3000:
+        if ticks_diff(ticks_ms(), self.state_start)<2000:
+            print("opening")
             self.motorServoGrab.open_grabber()
             self.LEDR.value(0)
             self.LEDG.value(0)
@@ -514,7 +521,7 @@ class Robot:
         self.change_state(STOPPED)
         return
     def run_waiting(self):
-        print("Detecting")
+        #print("Detecting")
         self.motorR.off()
         self.motorL.off()
         self.IRSens.update()
@@ -523,10 +530,15 @@ class Robot:
             self.change_state(FOLLOW_LINE)
             
     def test_servo(self):
-        #self.motorServoLift.set_angle(0)
+        self.motorServoLift.set_angle(0)
         self.motorServoGrab.set_angle(0)
         sleep_ms(600)
         self.motorServoGrab.set_angle(110)
+        self.motorServoLift.set_angle(10)
+        sleep_ms(600)
+        self.motorServoLift.set_angle(0)
+
+
     ##Add flashing lights
 if __name__=="__main__":
     robot=Robot()
