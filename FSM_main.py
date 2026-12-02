@@ -507,8 +507,10 @@ class Robot:
         
         
     def run_releasing(self):
-        if ticks_diff(ticks_ms(), self.state_start)<2000:
-            print("opening")
+        elapsed=ticks_diff(ticks_ms(), self.state_start)
+        if elapsed < 1000:
+            self.motorServoLift.set_angle(0)
+        elif 1000 <= elapsed <= 3000:
             self.motorServoGrab.open_grabber()
             self.LEDR.value(0)
             self.LEDG.value(0)
