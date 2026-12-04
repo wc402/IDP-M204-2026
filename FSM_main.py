@@ -89,12 +89,17 @@ class Robot:
     def __init__(self):
         ##Set route variables
         #For now, assuming picking up at lower_right
-        #self.route = [REVERSE] + start_right + pass_drop + pickup_on_left #up to picking up box
-        #self.route = pickup_on_left
-        self.route = [COLLECT]
-        self.direction = 'lower left'
-        self.pickup_added = False
+        #self.route = [REVERSE] + start_right + pass_drop + pickup_on_left #up to picking up bo
         
+        #RUN1 (upstairs)
+        self.route = [STRAIGHT, WAIT] + pickup_on_left
+        self.direction = 'upper left'
+        
+        #RUN2 (lower right)
+        #self.route = [RIGHT, STRAIGHT, LEFT, STRAIGHT, STRAIGHT] + pickup_on_left
+        #self.direction = 'lower right'
+        
+        self.pickup_added = False
         self.dropoff_added = False
         
         ## Set up I/O components
@@ -460,7 +465,8 @@ class Robot:
                 #extend route in prep for dropoff
                 if self.direction == 'lower right' or self.direction == 'upper left': #purposefully other way round
                     self.route.extend([LEFT])
-                    self.route.extend([STRAIGHT]*(self.which_bay)) #add the required no. reverses to self.route
+                    self.route.extend([STRAIGHT]*(self.which_bay+1)) #add the required no. reverses to self.route
+                    self.route.extend([LEFT, DROP, STRAIGHT, RIGHT, STRAIGHT])
                     #self.route.extend([REVERSE] + right_corner_start) #right_corner to start
                 elif self.direction == 'lower left' or self.direction == 'upper right':
                     self.route.extend([RIGHT])
