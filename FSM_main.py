@@ -394,52 +394,65 @@ class Robot:
                 self.change_state(WAITING)
             elif action == REVERSE:
                 self.change_state(REVERSING)
-    def run_detecting(self):
+
+
+     def run_detecting(self):
         hall_taken=False
-        if self.direction == "lower left" or self.direction == "lower right":
-            if (ticks_diff(ticks_ms(), self.state_start)<2000):
-                self.run_move_straight() #moves long enough for chassis to detect polarity
-            else:
-                self.motorR.off()
-                self.motorL.off()  
-        elif self.direction == "upper left" or self.direction == "upper right":
-            if (ticks_diff(ticks_ms(), self.state_start)<1500):
-                self.run_move_straight() #moves long enough for chassis to detect polarity
-            else:
+        if (ticks_diff(ticks_ms(), self.state_start)<1000): #Moves forward into the bay to allow a reliable ToF reading
+            self.run_move_straight()
+        else:
+            elif self.package_distance_taken is False:
                 self.motorR.off()
                 self.motorL.off()
-        if ticks_diff(ticks_ms(), self.state_start+2000)<HALL_SETTLE:
-            pass
-        elif hall_taken == False:
-            self.polarity=self.hallSens.package_polarity()
-            hall_taken=True
-        if hall_taken == True and self.polarity != NONE:
-            if self.pickup_added == False:
-                #after turn, before collect, route_step+=1, so we are currently on self.route[route_step] = turn after collect
-                self.route_step = len(self.route) #SKIP rest of bay checks
-                
-                #EXTEND route in prep for dropoff
-                if self.direction == 'lower right':
-                    self.route.extend([LEFT,[STRAIGHT]*(self.which_bay+1), LEFT, STRAIGHT, LEFT])
-                elif self.direction == 'upper left':
-                    self.route.extend([LEFT,[STRAIGHT]*(self.which_bay), SPIN])
-                elif self.direction == 'lower left':
-                    self.route.extend([RIGHT,[STRAIGHT]*(self.which_bay+1), RIGHT, STRAIGHT, RIGHT])
-                else:
-                    self.route.extend([RIGHT,[STRAIGHT]*(self.which_bay), SPIN])
-                self.pickup_added = True
+                distance=self.distanceSens.read_distance()
+                self.package_distance_taken = True
+            elif self.package_distance_taken is True:
+                distance=self.distanceSens.read_distance()
+                print(distance)
+                if (distance <= PACKAGE_DISTANCE) and (distance >= HALL_DISTANCE): #If a package is present, moves forward to allow a hall sensor reading
+                    self.run_move_straight()
+                    print("moving for hall sens", distance)
                     
-            self.which_bay = 0 #reset for next pickup run
-            self.change_state(GRABBING)
-            return
-            
-        elif hall_taken == True:
-            self.which_bay += 1 #increment counter
-            if self.which_bay >=6:
-                self.route.extend(SPIN, [REVERSE]*(self.which_bay+1)) #add the required no. reverses to self.route
-                self.which_bay = 0 #reset for next pickup run if reached bay 6
-            self.change_state(REVERSING)
-            return
+                    print("moving to hall")
+                elif (distance <= PACKAGE_DISTANCE) and (distance <HALL_DISTANCE): #Takes hall sensor reading at appropriate distance if package present
+                    self.motorR.off()
+                    self.motorL.off()
+                    if ticks_diff(ticks_ms(), self.state_start+1000)<HALL_SETTLE:
+                        print("hall settle")
+                        pass
+                    self.polarity=self.hallSens.package_polarity()
+                    print(self.polarity)
+                    hall_taken=True
+                elif distance > PACKAGE_DISTANCE: #Reverses out of bay if no package present
+                    #self.route_step +=1 #Assumes next route step hard coded into route, will depend on navigation implementation
+                    print("no package detected")
+                    self.change_state(REVERSING) #Will need to reverse regardless of navigation decisions
+                if hall_taken == True and self.polarity != NONE:
+                    if self.pickup_added == False:
+                        #after turn, before collect, route_step+=1, so we are currently on self.route[route_step] = turn after collect
+                        self.route_step = len(self.route) #SKIP rest of bay checks
+                        
+                        #EXTEND route in prep for dropoff
+                        if self.direction == 'lower right':
+                            self.route.extend([LEFT,[STRAIGHT]*(self.which_bay+1), LEFT, STRAIGHT, LEFT])
+                        elif self.direction == 'upper left':
+                            self.route.extend([LEFT,[STRAIGHT]*(self.which_bay), SPIN])
+                        elif self.direction == 'lower left':
+                            self.route.extend([RIGHT,[STRAIGHT]*(self.which_bay+1), RIGHT, STRAIGHT, RIGHT])
+                        else:
+                            self.route.extend([RIGHT,[STRAIGHT]*(self.which_bay), SPIN])
+                        self.pickup_added = True
+                        
+                    self.which_bay = 0 #reset for next pickup run
+                    self.change_state(GRABBING)
+                    return
+                elif hall_taken: #Package is a dummy, see same reasoning as above
+                    self.which_bay += 1 #increment counter
+                    if self.which_bay >=6:
+                        self.route.extend(SPIN, [REVERSE]*(self.which_bay+1)) #add the required no. reverses to self.route
+                        self.which_bay = 0 #reset for next pickup run if reached bay 6
+                    self.change_state(REVERSING)
+                    return
             
     def run_grabbing(self):
         #Robot should already be stationary and at the grab distance (can/should be the same as the hall sensor reading distance)
