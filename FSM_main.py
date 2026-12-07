@@ -462,20 +462,28 @@ class Robot:
             self.LEDR.value(1)
             #extend route to include dropoff to NORTH area
             if self.dropoff_added == False:
-                self.route.extend(left_dropoff)
+                if self.free_area[0] = True:
+                    self.route.extend(left_dropoff1)
+                    self.free_area[0] = False #so won't dropoff to same area next run
+                else:
+                    self.route.extend(left_dropoff2)
+                    self.free_area[1] = False
                 self.dropoff_added = True
-                
         elif self.polarity== SOUTH:
             self.LEDG.value(1)
             #extend route to include dropoff to SOUTH area
             if self.dropoff_added == False:
-                self.route.extend(right_dropoff)
+                if self.free_area[2] = True:
+                    self.route.extend(right_dropoff1)
+                    self.free_area[2] = False #so won't dropoff to same area next run
+                else:
+                    self.route.extend(right_dropoff2)
+                    self.free_area[3] = False
                 self.dropoff_added = True
         if self.grabbed:
             self.change_state(REVERSING)
             return
-        
-        
+
         
     def run_releasing(self):
         if ticks_diff(ticks_ms(), self.state_start)<2000:
