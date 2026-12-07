@@ -10,21 +10,18 @@ from IR_sensor import IRSens
 BASESPEED=80 #Initial motor speed (both motors, pwm %)
 SEARCHSPEED=50 #Speed for final, untimed turn segement (pwm%)
 REVERSESPEED=60
-STEP_F=1 #Error multiplication factor for line following control (moving forwards)
-STEP_R=1 #Error multiplication factor for line following control (moving backwards)
+STEP=1 #Error multiplication factor for line following control (moving forwards)
 MAXSTEER=20 #Maximum additional steering for path correction (pwm%)
 HALL_THRESHOLD=15 #Change in reading required for a magnet to be deemed present(mV, CALIBRATE)
 HALL_DISTANCE=40 #Distance at which Hall reading is taken to determine the polarity of a package (mm, CALIBRATE)
 PACKAGE_DISTANCE=420 #Distance sensor reading below which a package is determined to be in a bay (mm, CALIBRATE)
 HALL_SETTLE=100 #time delay before taking a hall sensor reading)(ms)
-GRAB_DISTANCE =50#Distance at which grabber is engaged (CALIBRATE)
 DEBOUNCE = 500 #Debouncing delay for button(ms)
 JUNCTION_LOOPS=10 #Number of times a junction must be detected before it can be acted upon
 CLEAR_LOOPS=10 #Number of times outer sensors must be clear for before a new junction can be detected
 TIMEOUT90=1000 #ms for initial, timed segment of 90 degree turn
 TIMEOUT_SPIN=3500 #ms for initial, timed segment of 180 degree turn
 TIMEOUT_FORWARD=600 # time to move wheels forward onto junction for a turn (ms)
-TIMEOUT_DETECTION=3000 #Time limit for a detection (unused)
 REVERSE_MS=1500 #time to reverse before going forwards to correct line following (ms)
 FORWARD_MS=300 #time to go forwards during reversing to correct line following (ms)
 SERVO_GRAB_CAL_TABLE = [ #Used to calibrate servo motors
@@ -42,10 +39,8 @@ SERVO_GRAB_CAL_TABLE = [ #Used to calibrate servo motors
 ]
 
 ## State definition
-(STOPPED, IDLE, FOLLOW_LINE, AT_JUNCTION, REVERSING, TURNING, DETECTING_PACKAGE, GRABBING, RELEASING, PARKING, WAITING)=range(11) #Possible states
-STATE_NAMES = ("STOPPED", "IDLE", "FOLLOW_LINE", "AT_JUNCTION", "REVERSING",
-               "TURNING", "DETECTING_PACKAGE", "GRABBING", "RELEASING", "PARKING", "WAITING") #Used for debugging print statements
-STRAIGHT, LEFT, RIGHT, SPIN, COLLECT, DROP, PARK, REVERSE, WAIT = range(9) #Possible route actions
+(STOPPED, IDLE, FOLLOW_LINE, AT_JUNCTION, REVERSING, TURNING, DETECTING_PACKAGE, GRABBING, RELEASING, WAITING)=range(10) #Possible states
+STRAIGHT, LEFT, RIGHT, SPIN, COLLECT, DROP, REVERSE, WAIT = range(8) #Possible route actions
 
 #Route mapping
 N=6
@@ -135,12 +130,11 @@ class Robot:
         self.polarity=None
         self.flashTimer=Timer()
         self.yellowOn=False
-        self.lastprint=0
         self.finished_turning=False
         self.finished_timed_turn=False
         self.turn_correctionFR=False
         self.turn_correctionFL=False
-        self.grabbing=False
+        self.grabbed=False
         self.LEDY.value(0)
         self.LEDR.value(0)
         self.LEDG.value(0)
@@ -166,7 +160,6 @@ class Robot:
             DETECTING_PACKAGE: self.run_detecting,
             GRABBING: self.run_grabbing,
             RELEASING: self.run_releasing,
-            PARKING: self.run_parking,
             WAITING: self.run_waiting}
         
         self.buttonSS.irq(trigger=Pin.IRQ_RISING, handler=self.on_button)
@@ -190,8 +183,7 @@ class Robot:
     def change_state(self, new_state):
         self.state=new_state
         self.state_start=ticks_ms()
-        print("Now " + STATE_NAMES[new_state])
-        if self.state == WAITING:        # leaving WAITING
+        if self.state == WAITING:   
             self.IRSens.close()
         if new_state==STOPPED:
             self.motorR.off()
@@ -234,7 +226,8 @@ class Robot:
             self.junction_count=0
             self.clear_count=0
         elif new_state== GRABBING:
-            self.grabbing=False
+            self.grabbed=False
+            self.motorServoGrab.set_angle(0)
         elif new_state==DETECTING_PACKAGE:
             self.package_distance_taken = False
         elif new_state==RELEASING:
@@ -269,9 +262,9 @@ class Robot:
         error= self.lineSensML.value()-self.lineSensMR.value()
         if error !=0: #Robot off centre but still detecting line (only one sensor on). Correction grows with each step
             self.last_error=error
-            self.steer-=error*STEP_F
+            self.steer-=error*
         elif self.lineSensML.value()==0 and self.lineSensMR.value()==0: #Line lost (both sensors off)
-            self.steer+=self.last_error*STEP_F #Keep turn in the opposite direction as when a line last detected
+            self.steer+=self.last_error*STEP #Keep turn in the opposite direction as when a line last detected
         else: #Following line correctly, do nothing
             self.steer = 0
         if self.act:  
@@ -294,9 +287,9 @@ class Robot:
         error= self.lineSensML.value()-self.lineSensMR.value()
         if error !=0: #Robot off centre but still detecting line (only one sensor on). Correction grows with each step
             self.last_error=error
-            self.steer-=error*STEP_F
+            self.steer-=error*STEP
         elif self.lineSensML.value()==0 and self.lineSensMR.value()==0: #Line lost (both sensors off)
-            self.steer+=self.last_error*STEP_F #Keep turn in the opposite direction as when a line last detected_
+            self.steer+=self.last_error*STEP #Keep turn in the opposite direction as when a line last detected_
         else: #Following line correctly, do nothing
             self.steer = 0
         self.steer=max(-MAXSTEER, min(MAXSTEER, self.steer))
@@ -304,12 +297,6 @@ class Robot:
         self.motorL.Forward(BASESPEED+self.steer)
     #Reversing with junction detection
     def run_reversing(self):
-        #error=self.lineSensML.value()-self.lineSensMR.value()
-        #if error !=0:
-         ##   self.last_error=error
-           # self.steer-=error*STEP_R
-       # else:
-        #    self.steer=0
         if self.act:  
             if self.lineSensFL.value()==1 or self.lineSensFR.value()==1:
                 self.junction_count+=1
@@ -323,8 +310,7 @@ class Robot:
                  self.junction_count=0
             if self.clear_count>=CLEAR_LOOPS:
                 self.act=True
-        self.steer=max(-MAXSTEER, min(MAXSTEER, self.steer))
-        
+                
         elapsed=ticks_diff(ticks_ms(), self.state_start)
         if elapsed % (REVERSE_MS + FORWARD_MS)<REVERSE_MS:
             self.motorR.Reverse(0.9*REVERSESPEED)
@@ -332,10 +318,7 @@ class Robot:
         else:
             self.steer = 0
             self.last_error=0
-            self.run_move_straight()
-            
-        #self.motorL.Reverse(BASESPEED-self.steer)
-        #self.motorR.Reverse(BASESPEED+self.steer)           
+            self.run_move_straight()        
     
     def run_at_junction(self):
         if self.route_step>=len(self.route):
@@ -351,8 +334,6 @@ class Robot:
                 self.change_state(TURNING)
             elif action == COLLECT:
                 self.change_state(DETECTING_PACKAGE)
-            elif action== PARK:
-                self.change_state(PARKING)
             elif action == REVERSE:
                 self.change_state(REVERSING)
             elif action == WAIT:
@@ -404,7 +385,6 @@ class Robot:
                 self.turn_correctionFR=False
                 self.finished_turning=True
         elif self.turn_correctionFL==True: #If far left sensor is on, robot slowly turns until the middle right sensor is back on the line
-            #print("correcting left")
             if self.lineSensMR.value()==0: 
                 self.motorR.Forward(SEARCHSPEED)
                 self.motorL.Reverse(SEARCHSPEED)
@@ -412,8 +392,7 @@ class Robot:
                 self.turn_correctionFL=False
                 self.finished_turning=True
         if self.finished_turning: #Once finished turning, moves into the next required state
-            print("finished turning", self.lineSensFR.value(), self.lineSensMR.value(),self.lineSensML.value(),self.lineSensFL.value())
-            if self.route_step>=len(self.route): ### -------------------------------------- deleted +1 and need to check 
+            if self.route_step>=len(self.route):
                 self.change_state(STOPPED)
                 return
             action=self.route[self.route_step]
@@ -425,27 +404,20 @@ class Robot:
             elif action==COLLECT: #for testing only
                 self.route_step+=1
                 self.change_state(DETECTING_PACKAGE)
-            elif action==PARK:
-                self.route_step+=1
-                self.change_state(PARKING)
-            elif action == WAIT: #run_waiting already increments route_step
-                #self.route_step+=1
+            elif action == WAIT:
                 self.change_state(WAITING)
             elif action == REVERSE:
                 self.change_state(REVERSING)
     def run_detecting(self):
-        print(ticks_ms, self.state_start, ticks_diff(ticks_ms(), self.state_start))
         hall_taken=False
         if self.direction == "lower left" or self.direction == "lower right":
             if (ticks_diff(ticks_ms(), self.state_start)<2000):
-                print("moving lower")
                 self.run_move_straight() #moves long enough for chassis to detect polarity
             else:
                 self.motorR.off()
                 self.motorL.off()  
         elif self.direction == "upper left" or self.direction == "upper right":
             if (ticks_diff(ticks_ms(), self.state_start)<1500):
-                print("moving upper")
                 self.run_move_straight() #moves long enough for chassis to detect polarity
             else:
                 self.motorR.off()
@@ -454,10 +426,8 @@ class Robot:
             pass
         elif hall_taken == False:
             self.polarity=self.hallSens.package_polarity()
-            print(self.polarity)
             hall_taken=True
         if hall_taken == True and self.polarity != NONE:
-            print("grabbing")
             if self.pickup_added == False:
                 #after turn, before collect, route_step+=1, so we are currently on self.route[route_step] = turn after collect
                 #self.route_step += 3*(N-self.which_bay) #SKIP rest of bay checks
@@ -479,7 +449,6 @@ class Robot:
             return
             
         elif hall_taken == True:
-            print("don't want to grab")
             self.which_bay += 1 #increment counter
             if self.which_bay >=6:
                 self.route.extend([REVERSE]*(self.which_bay+2)) #add the required no. reverses to self.route
@@ -496,14 +465,14 @@ class Robot:
             elif 3000 <= elapsed <4000:
                 self.motorServoLift.set_angle(5)
             else:
-                self.grabbing=True
+                self.grabbed=True
         elif self.direction == "lower left" or self.direction == "lower right":
             if elapsed<1000:
                 self.motorServoLift.set_angle(5)
             elif 1000<= elapsed<4000:
                 self.motorServoGrab.set_angle(0)
             else:
-                self.grabbing=True
+                self.grabbed=True
         if self.polarity == NORTH:
             self.LEDR.value(1)
             
@@ -517,7 +486,7 @@ class Robot:
             if self.dropoff_added == False:
                 self.route.extend(right_dropoff)
                 self.dropoff_added = True
-        if self.grabbing:
+        if self.grabbed:
             self.change_state(REVERSING)
             return
         
@@ -525,23 +494,16 @@ class Robot:
         
     def run_releasing(self):
         if ticks_diff(ticks_ms(), self.state_start)<2000:
-            print("opening")
             self.motorServoGrab.open_grabber()
+        else:
             self.LEDR.value(0)
             self.LEDG.value(0)
-        else:
             self.change_state(REVERSING)
-    def run_parking(self):
-        #complete later
-        self.change_state(STOPPED)
-        return
     def run_waiting(self):
-        #print("Detecting")
         self.motorR.off()
         self.motorL.off()
         self.IRSens.update()
         if self.IRSens.detected():
-            print("--Detected--")
             self.change_state(FOLLOW_LINE)
             
     def test_servo(self):
