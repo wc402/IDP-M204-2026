@@ -43,16 +43,9 @@ SERVO_GRAB_CAL_TABLE = [ #Used to calibrate servo motors
 STRAIGHT, LEFT, RIGHT, SPIN, COLLECT, DROP, REVERSE, WAIT = range(8) #Possible route actions
 
 #Route mapping
-N=6
-
 #PICKUP
-start_ramp = [WAIT] #assuming WAIT includes moving forward once green
 pickup_on_left = [LEFT, COLLECT, RIGHT]*N #assuming COLLECT is followed by REVERSE
 pickup_on_right = [RIGHT, COLLECT, LEFT]*N #assuming COLLECT is followed by REVERSE
-pickup_start = [REVERSE] * (N+2)
-pass_drop = [STRAIGHT, STRAIGHT]
-left_corner_start = [RIGHT, STRAIGHT, LEFT, REVERSE]
-right_corner_start = [LEFT, STRAIGHT, RIGHT, REVERSE]
 
 #LEFT DROP
 start_left = [LEFT, STRAIGHT, RIGHT]
@@ -67,17 +60,11 @@ right_drop2 = [STRAIGHT, LEFT, DROP, LEFT, STRAIGHT] #assuming DROP is followed 
 right_start = [RIGHT, STRAIGHT, RIGHT]
 
 #DROPOFF ROUTE
-left_dropoff = start_left + left_drop1 + left_start #removed left_drop2 for now
-right_dropoff = start_right + right_drop1 + right_start #removed right_drop2 for now
-dropoff_route = left_dropoff + right_dropoff
+left_dropoff1 = start_left + left_drop1 + left_start
+left_dropoff2 = start_left + left_drop2 + left_start
+right_dropoff1 = start_right + right_drop1 + right_start
+right_dropoff2 = start_right + right_drop2 + right_start
 
-upper_left = [STRAIGHT] + start_ramp + pickup_on_left + pickup_start + dropoff_route
-upper_right = start_ramp + pickup_on_right + pickup_start + dropoff_route
-lower_left = [REVERSE] + start_left + pass_drop + pickup_on_right + pickup_start + [REVERSE] + left_corner_start + dropoff_route
-lower_right = [REVERSE] + start_right + pass_drop + pickup_on_left + pickup_start + [REVERSE] + right_corner_start + dropoff_route
-
-#start on central junction
-#route = upper_left + upper_right + lower_left + lower_right
 
 ## Robot class
 class Robot:
@@ -449,7 +436,7 @@ class Robot:
         elif hall_taken == True:
             self.which_bay += 1 #increment counter
             if self.which_bay >=6:
-                self.route.extend([REVERSE]*(self.which_bay+2)) #add the required no. reverses to self.route
+                self.route.extend(SPIN, [REVERSE]*(self.which_bay+1)) #add the required no. reverses to self.route
                 self.which_bay = 0 #reset for next pickup run if reached bay 6
             self.change_state(REVERSING)
             return
@@ -473,14 +460,14 @@ class Robot:
                 self.grabbed=True
         if self.polarity == NORTH:
             self.LEDR.value(1)
-            
+            #extend route to include dropoff to NORTH area
             if self.dropoff_added == False:
                 self.route.extend(left_dropoff)
                 self.dropoff_added = True
                 
         elif self.polarity== SOUTH:
             self.LEDG.value(1)
-            
+            #extend route to include dropoff to SOUTH area
             if self.dropoff_added == False:
                 self.route.extend(right_dropoff)
                 self.dropoff_added = True
