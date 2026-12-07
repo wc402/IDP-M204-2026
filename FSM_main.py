@@ -83,14 +83,13 @@ lower_right = [REVERSE] + start_right + pass_drop + pickup_on_left + pickup_star
 class Robot:
     def __init__(self):
         ##Set route variables
-        #For now, assuming picking up at lower_right
-        #self.route = [REVERSE] + start_right + pass_drop + pickup_on_left #up to picking up bo
+        #Different runs to try for final competition
         
-        #RUN1 (upstairs)
+        #RUN1,2 (upper left)
         self.route = [STRAIGHT, WAIT] + pickup_on_left
         self.direction = 'upper left'
         
-        #RUN2 (lower right)
+        #RUN3,4 (lower right)
         #self.route = [RIGHT, STRAIGHT, LEFT, STRAIGHT, STRAIGHT] + pickup_on_left
         #self.direction = 'lower right'
         
@@ -430,18 +429,17 @@ class Robot:
         if hall_taken == True and self.polarity != NONE:
             if self.pickup_added == False:
                 #after turn, before collect, route_step+=1, so we are currently on self.route[route_step] = turn after collect
-                #self.route_step += 3*(N-self.which_bay) #SKIP rest of bay checks
-                self.route_step = len(self.route)
-                #extend route in prep for dropoff
-                if self.direction == 'lower right' or self.direction == 'upper left': #purposefully other way round
-                    self.route.extend([LEFT])
-                    self.route.extend([STRAIGHT]*(self.which_bay+1)) #add the required no. reverses to self.route
-                    self.route.extend([LEFT, DROP, STRAIGHT, RIGHT, STRAIGHT])
-                    #self.route.extend([REVERSE] + right_corner_start) #right_corner to start
-                elif self.direction == 'lower left' or self.direction == 'upper right':
-                    self.route.extend([RIGHT])
-                    self.route.extend([STRAIGHT]*(self.which_bay)) #add the required no. reverses to self.route
-                    self.route.extend([REVERSE] + left_corner_start) #left_corner to start
+                self.route_step = len(self.route) #SKIP rest of bay checks
+                
+                #EXTEND route in prep for dropoff
+                if self.direction == 'lower right':
+                    self.route.extend([LEFT,[STRAIGHT]*(self.which_bay+1), LEFT, STRAIGHT, LEFT])
+                elif self.direction == 'upper left':
+                    self.route.extend([LEFT,[STRAIGHT]*(self.which_bay), SPIN])
+                elif self.direction == 'lower left':
+                    self.route.extend([RIGHT,[STRAIGHT]*(self.which_bay+1), RIGHT, STRAIGHT, RIGHT])
+                else:
+                    self.route.extend([RIGHT,[STRAIGHT]*(self.which_bay), SPIN])
                 self.pickup_added = True
                     
             self.which_bay = 0 #reset for next pickup run
